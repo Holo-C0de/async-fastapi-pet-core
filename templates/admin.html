@@ -4,79 +4,141 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Админка «Питомец рядом»</title>
-   
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; background: #f4f6f9; margin: 0; padding: 20px; color: #222; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; background: #fff; padding: 15px 20px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+        .header h1 { margin: 0; font-size: 20px; }
+        .header-actions { display: flex; gap: 10px; }
+        .btn-link { color: #fff; text-decoration: none; padding: 8px 14px; border-radius: 6px; font-size: 14px; font-weight: 500; }
+        .swagger-btn { background: #1976d2; }
+        .logout-btn { background: #e53935; }
+        .table-wrap { overflow-x: auto; background: #fff; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; vertical-align: top; }
+        th { background: #fafafa; font-weight: 600; white-space: nowrap; }
+        .pet-img { width: 80px; height: 80px; object-fit: cover; border-radius: 8px; border: 1px solid #ddd; }
+        .badge { display: inline-block; padding: 3px 8px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+        .badge-approved { background: #e8f5e9; color: #2e7d32; }
+        .badge-pending { background: #fff8e1; color: #f57f17; }
+        .badge-rejected { background: #ffebee; color: #c62828; }
+        .badge-active { background: #e3f2fd; color: #1565c0; }
+        .badge-found { background: #eceff1; color: #455a64; }
+        .llm-box { background: #f3e5f5; color: #6a1b9a; padding: 4px 8px; border-radius: 6px; font-size: 12px; margin-top: 4px; display: inline-block; }
+        .actions { display: flex; flex-direction: column; gap: 6px; min-width: 155px; }
+        button { cursor: pointer; border: none; padding: 6px 10px; border-radius: 6px; font-size: 13px; color: #fff; width: 100%; }
+        .btn-approve { background: #2e7d32; }
+        .btn-reject { background: #ef6c00; }
+        .btn-found { background: #1976d2; }
+        .btn-delete { background: #c62828; }
+        .reject-form { display: flex; gap: 4px; }
+        .reject-input { width: 100%; padding: 5px; border: 1px solid #ccc; border-radius: 6px; font-size: 12px; }
+        .comment-cell { max-width: 260px; word-break: break-word; }
+        .empty-msg { padding: 30px; text-align: center; color: #666; }
+    </style>
 </head>
-<body class="bg-light">
-    <nav class="navbar navbar-dark bg-dark px-4">
-        <span class="navbar-brand mb-0 h1">🐾 Питомец рядом (Админка)</span>
-        <div class="d-flex gap-2">
-            <a href="/docs" class="btn btn-outline-light btn-sm" target="_blank">Перейти в Swagger API</a>
-            <a href="/logout" class="btn btn-danger btn-sm">Выйти</a>
-        </div>
-    </nav>
-    
-    <div class="container mt-5">
-        <div class="card shadow-sm">
-            <div class="card-header bg-white">
-                <h4 class="mb-0">Заявки о потерянных питомцах</h4>
-            </div>
-            <div class="card-body p-0">
-                <table class="table table-striped table-hover mb-0">
-                    <thead class="table-dark">
-                        <tr>
-                            <th>ID</th>
-                            <th>Кличка</th>
-                            <th>Вид</th>
-                            <th>Улица</th>
-                            <th>Статус</th>
-                            <th class="text-end pe-4">Действия</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for pet in pets %}
-                        <tr>
-                            <td>{{ pet.id }}</td>
-                            <td class="fw-bold">{{ pet.name }}</td>
-                            <td>
-                                {% if pet.species == 'dog' %}
-                                    <span class="badge bg-primary">Собака</span>
-                                {% elif pet.species == 'cat' %}
-                                    <span class="badge bg-warning text-dark">Кошка</span>
-                                {% else %}
-                                    <span class="badge bg-secondary">{{ pet.species }}</span>
-                                {% endif %}
-                            </td>
-                            <td>{{ pet.street }}</td>
-                            <td>
-                                {% if pet.status == 'active' %}
-                                    <span class="badge bg-info text-dark">Ищут</span>
-                                {% else %}
-                                    <span class="badge bg-success">Найден</span>
-                                {% endif %}
-                            </td>
-                            <td class="text-end pe-4">
-                                <form action="/admin/found/{{ pet.id }}" method="post" style="display:inline;">
-                                    <button type="submit" class="btn btn-sm btn-success" {% if pet.status == 'found' %}disabled{% endif %}>
-                                        Найден
-                                    </button>
-                                </form>
-                                <form action="/admin/delete/{{ pet.id }}" method="post" style="display:inline;">
-                                    <button type="submit" class="btn btn-sm btn-danger">Удалить</button>
-                                </form>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-        
-        {% if not pets %}
-        <div class="alert alert-info mt-4 text-center">
-               Данных нет. Добавте питомцев через <a href="/docs" class="alert-link">Swagger API</a>.
-        </div>
-        {% endif %}
+<body>
+
+<div class="header">
+    <h1>🐾 Питомец рядом — Админка ({{ pets|length }})</h1>
+    <div class="header-actions">
+        <a href="/docs" class="btn-link swagger-btn">Перейти в Swagger API</a>
+        <a href="/logout" class="btn-link logout-btn">Выйти</a>
     </div>
+</div>
+
+<div class="table-wrap">
+    {% if pets %}
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Фото</th>
+                <th>Питомец</th>
+                <th>Улица и координаты</th>
+                <th>Описание и контакты</th>
+                <th>Статусы и ИИ</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for pet in pets %}
+            <tr>
+                <td><strong>#{{ pet.id }}</strong><br><small>user: {{ pet.user_id or 'гость' }}</small></td>
+                <td>
+                    {% if pet.photo_url %}
+                        <a href="{{ pet.photo_url }}" target="_blank">
+                            <img src="{{ pet.photo_url }}" alt="Фото" class="pet-img">
+                        </a>
+                    {% else %}
+                        <small style="color:#888;">Без фото</small>
+                    {% endif %}
+                </td>
+                <td>
+                    <strong>{{ pet.name or 'Без клички' }}</strong><br>
+                    Вид: {% if pet.species == 'dog' %}Собака{% elif pet.species == 'cat' %}Кошка{% else %}{{ pet.species }}{% endif %}<br>
+                    {% if pet.breed %}Порода: {{ pet.breed }}<br>{% endif %}
+                    Тип: <b>{{ 'Пропал' if pet.report_type == 'lost' else 'Найден' }}</b>
+                </td>
+                <td>
+                    {{ pet.street }}<br>
+                    {% if pet.latitude and pet.longitude %}
+                        <small style="color:#555;">{{ "%.5f"|format(pet.latitude) }}, {{ "%.5f"|format(pet.longitude) }}</small>
+                    {% else %}
+                        <small style="color:#999;">Координаты не заданы</small>
+                    {% endif %}
+                </td>
+                <td class="comment-cell">
+                    <div>{{ pet.comment }}</div>
+                    <div style="margin-top:6px;"><strong>Контакт:</strong> {{ pet.contact_email }}</div>
+                </td>
+                <td>
+                    <div>
+                        Поиск: <span class="badge badge-{{ pet.status }}">{{ 'Ищут' if pet.status == 'active' else 'Найден' }}</span>
+                    </div>
+                    <div style="margin-top:4px;">
+                        Модерация: <span class="badge badge-{{ pet.moderation_status }}">{{ pet.moderation_status }}</span>
+                    </div>
+                    {% if pet.moderation_reason %}
+                        <div style="color:#c62828; font-size:12px; margin-top:4px;">Причина: {{ pet.moderation_reason }}</div>
+                    {% endif %}
+                    {% if pet.holo_llm_check %}
+                        <div class="llm-box">🤖 AI: {{ pet.holo_llm_check }}</div>
+                    {% endif %}
+                </td>
+                <td>
+                    <div class="actions">
+                        {% if pet.moderation_status != 'approved' %}
+                        <form action="/admin/approve/{{ pet.id }}" method="post">
+                            <button type="submit" class="btn-approve">✅ Одобрить</button>
+                        </form>
+                        {% endif %}
+
+                        {% if pet.moderation_status != 'rejected' %}
+                        <form action="/admin/reject/{{ pet.id }}" method="post" class="reject-form">
+                            <input type="text" name="reason" class="reject-input" placeholder="Причина..." required>
+                            <button type="submit" class="btn-reject" style="width:auto;">🚫</button>
+                        </form>
+                        {% endif %}
+
+                        {% if pet.status == 'active' %}
+                        <form action="/admin/found/{{ pet.id }}" method="post">
+                            <button type="submit" class="btn-found">🏠 Найден</button>
+                        </form>
+                        {% endif %}
+
+                        <form action="/admin/delete/{{ pet.id }}" method="post" onsubmit="return confirm('Удалить объявление #{{ pet.id }} и его фото?');">
+                            <button type="submit" class="btn-delete">🗑 Удалить</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+        <div class="empty-msg">Данных нет. Добавьте питомцев через Swagger API или форму на сайте.</div>
+    {% endif %}
+</div>
+
 </body>
 </html>
