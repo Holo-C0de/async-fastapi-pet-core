@@ -3,21 +3,33 @@ import hashlib
 import hmac
 import logging
 import os
-
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 
 import asyncpg
-import database
 import jwt
-from database import FurUpdate, ReportCreate, UserAuth
-from fastapi import Cookie, Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile, status
+from fastapi import (
+    Cookie,
+    Depends,
+    FastAPI,
+    File,
+    Form,
+    Header,
+    HTTPException,
+    Query,
+    Request,
+    UploadFile,
+    status,
+)
 from fastapi.exceptions import HTTPException as FastAPIHTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from supabase import Client, create_client
+
+import database
+from database import FurUpdate, ReportCreate, UserAuth
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +38,6 @@ logger = logging.getLogger(__name__)
 SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 BUCKET_NAME = "pets"
-# ИСПРАВЛЕНО: лимит размера загружаемого фото
 MAX_PHOTO_SIZE = 5 * 1024 * 1024  # 5 МБ
 
 supabase: Client | None = None
@@ -62,9 +73,6 @@ if not SECRET_KEY or not USERS:
 ALGORITHM = "HS256"
 templates = Jinja2Templates(directory="templates")
 
-# ИСПРАВЛЕНО: CORS с allow_credentials=True и allow_origins=["*"] невалиден
-# по спецификации (браузеры отклоняют такие ответы). Разрешённые источники
-# теперь задаются через переменную окружения CORS_ORIGINS (через запятую).
 CORS_ORIGINS = [
     o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()
 ] or ["http://localhost:8000"]
@@ -122,7 +130,6 @@ def verify_admin_token(access_token: str | None = Cookie(default=None, alias="ac
         raise HTTPException(status_code=401, detail="Неверный токен")
 
 
-# Проверка JWT-токена обычных пользователей из заголовка Authorization
 async def get_current_user(authorization: str | None = Header(default=None)) -> dict:
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Требуется авторизация")
@@ -140,8 +147,6 @@ async def get_current_user(authorization: str | None = Header(default=None)) -> 
         return dict(user)
     except HTTPException:
         raise
-    # ИСПРАВЛЕНО: ловим только ошибки JWT и преобразования int().
-    # Ошибки БД больше не прячутся под 401, а честно падают наверх.
     except (jwt.PyJWTError, ValueError):
         raise HTTPException(status_code=401, detail="Неверный или истекший токен")
 
@@ -182,11 +187,12 @@ async def cleanup_found_pets():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await database.startup()
+    async with database.pool.acquire() as conn:
+        await conn.execute("ALTER TABLE lost_pets ADD COLUMN IF NOT EXISTS contact_phone TEXT;")
+        await conn.execute("ALTER TABLE lost_pets ALTER COLUMN contact_email DROP NOT NULL;")
     cleanup_task = asyncio.create_task(cleanup_found_pets())
     yield
     cleanup_task.cancel()
-    # ИСПРАВЛЕНО: отмену задачи теперь дожидаемся, иначе фоновый запрос
-    # мог обрываться на середине при выключении приложения.
     try:
         await cleanup_task
     except asyncio.CancelledError:
@@ -240,7 +246,6 @@ async def register_user(data: UserAuth):
                 pwd_hash,
             )
         except asyncpg.UniqueViolationError:
-            # ИСПРАВЛЕНО: защита от гонки при одновременной регистрации одного email
             raise HTTPException(status_code=400, detail="Данный email уже занят")
 
     token = create_access_token(f"user:{new_user['id']}", hours=72)
@@ -280,10 +285,6 @@ async def logout_user():
 async def get_all_pets(
     species: str | None = None,
     report_type: str | None = None,
-    # ИСПРАВЛЕНО: параметр переименован из status в pet_status, потому что
-    # локально он затенял импортированный fastapi.status (используется в
-    # обработчике исключений). Query(alias="status") сохраняет совместимость
-    # с фронтендом: в URL по-прежнему передаётся ?status=...
     pet_status: str = Query(default="active", alias="status"),
     moderation_status: str = "approved",
 ):
@@ -296,19 +297,15 @@ async def get_all_pets(
     if pet_status != "all":
         params.append(pet_status.strip().lower())
         query += f" AND status = ${len(params)}"
-
     if moderation_status != "all":
         params.append(moderation_status.strip().lower())
         query += f" AND moderation_status = ${len(params)}"
-
     if species:
         params.append(species.strip().lower())
         query += f" AND LOWER(species) = ${len(params)}"
-
     if report_type:
         params.append(report_type.strip().lower())
         query += f" AND report_type = ${len(params)}"
-
     query += " ORDER BY id DESC"
 
     async with database.pool.acquire() as conn:
@@ -365,26 +362,32 @@ async def create_fur(
     longitude: float | None = Form(default=None),
     report_type: str = Form(default="lost", pattern="^(lost|found)$"),
     comment: str = Form(..., min_length=1, max_length=2000),
-    contact_email: str = Form(..., min_length=3, max_length=100),
+    contact_email: str | None = Form(default=None, max_length=100),
+    contact_phone: str | None = Form(default=None, max_length=100),
     photo: UploadFile | None = File(default=None),
     current_user: dict | None = Depends(get_optional_user),
 ):
+    clean_email = contact_email.strip() if contact_email and contact_email.strip() else None
+    clean_phone = contact_phone.strip() if contact_phone and contact_phone.strip() else None
+
+    if not clean_email and not clean_phone:
+        raise HTTPException(
+            status_code=422,
+            detail="Укажите хотя бы один способ связи: contact_email или contact_phone (телефон / Telegram)",
+        )
+
     clean_species = species.strip().lower()
     name_val = name.strip() if name and name.strip() else None
     breed_val = breed.strip() if breed and breed.strip() else None
     user_id = current_user["id"] if current_user else None
-
     has_photo = bool(photo and photo.filename)
+
     if has_photo:
         if not photo.content_type or not photo.content_type.startswith("image/"):
             raise HTTPException(status_code=400, detail="Можно загружать только изображения")
         if not supabase:
-            # ИСПРАВЛЕНО: проверка хранилища перенесена ДО вставки в БД,
-            # иначе создавалась запись-сирота без фото при неподключённом Supabase.
             raise HTTPException(status_code=500, detail="Хранилище фото не настроено на сервере")
 
-    # ИСПРАВЛЕНО: файл читаем и проверяем на лимит ДО вставки записи в БД,
-    # чтобы oversized-файл вообще не создавал запись.
     file_bytes: bytes | None = None
     if has_photo:
         file_bytes = await photo.read()
@@ -398,9 +401,9 @@ async def create_fur(
             """
             INSERT INTO lost_pets (
                 user_id, name, species, breed, street, latitude, longitude,
-                report_type, comment, contact_email, moderation_status
+                report_type, comment, contact_email, contact_phone, moderation_status
             )
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
             RETURNING *;
             """,
             user_id,
@@ -412,7 +415,8 @@ async def create_fur(
             longitude,
             report_type,
             comment.strip(),
-            contact_email.strip(),
+            clean_email,
+            clean_phone,
             initial_mod_status,
         )
         pet_id = new_pet["id"]
@@ -420,11 +424,6 @@ async def create_fur(
     if has_photo:
         file_ext = photo.filename.rsplit(".", 1)[-1].lower() if "." in photo.filename else "jpg"
         file_name = f"pet_{pet_id}.{file_ext}"
-
-        # ИСПРАВЛЕНО: upload теперь НЕ БЛОКИРУЕТ event loop
-        # (синхронный SDK Supabase выполняется в отдельном потоке)
-        # и вынесен за пределы соединения с БД, чтобы сетевой запрос
-        # к Supabase не держал коннект пула.
         try:
             await asyncio.to_thread(
                 lambda: supabase.storage.from_(BUCKET_NAME).upload(
@@ -441,8 +440,6 @@ async def create_fur(
                     pet_id,
                 )
         except Exception as e:
-            # ИСПРАВЛЕНО: при сбое upload удаляем созданную запись,
-            # чтобы в БД не оставалось записей-сирот без фото.
             logger.error(f"Не удалось загрузить фото для pet_id={pet_id}: {e}")
             try:
                 async with database.pool.acquire() as conn:
@@ -477,8 +474,9 @@ async def update_fur(
                 latitude = COALESCE($5, latitude),
                 longitude = COALESCE($6, longitude),
                 comment = COALESCE($7, comment),
-                contact_email = COALESCE($8, contact_email)
-            WHERE id = $9
+                contact_email = COALESCE($8, contact_email),
+                contact_phone = COALESCE($9, contact_phone)
+            WHERE id = $10
             RETURNING *;
             """,
             data.name,
@@ -489,6 +487,7 @@ async def update_fur(
             data.longitude,
             data.comment,
             data.contact_email,
+            data.contact_phone,
             fur_id,
         )
     return {"message": "Объявление обновлено", "data": dict(updated_pet)}
@@ -500,7 +499,6 @@ async def dell_fur(fur_id: int, admin: str = Depends(verify_admin_token)):
         deleted_pet = await conn.fetchrow("DELETE FROM lost_pets WHERE id = $1 RETURNING photo_url;", fur_id)
     if deleted_pet is None:
         raise HTTPException(status_code=404, detail="Питомец с таким ID не найден")
-
     await delete_photo_from_storage(deleted_pet["photo_url"])
     return {"message": f"Животное с id={fur_id} и его фото удалены"}
 
@@ -531,22 +529,18 @@ async def mark_as_found(
             if not current_user or pet["user_id"] != current_user["id"]:
                 raise HTTPException(status_code=403, detail="Закрыть поиск может только автор или администратор")
 
-        # ИСПРАВЛЕНО: AND status = 'active' не даёт повторному вызову
-        # перезаписать found_at и сбросить 3-дневный таймер автоудаления.
         updated_pet = await conn.fetchrow(
             "UPDATE lost_pets SET status = 'found', found_at = NOW() WHERE id = $1 AND status = 'active' RETURNING *;",
             fur_id,
         )
-        if updated_pet is None:
-            raise HTTPException(status_code=409, detail="Животное уже помечено как найденное")
+
+    if updated_pet is None:
+        raise HTTPException(status_code=409, detail="Животное уже помечено как найденное")
     return {"message": "Статус животного обновлён на found", "data": dict(updated_pet)}
 
 
 @app.post("/api/pets/{fur_id}/report")
 async def report_pet(fur_id: int, report: ReportCreate, request: Request):
-    # ИСПРАВЛЕНО: определяем IP клиента, чтобы один человек не мог
-    # накрутить 3 жалобы на одно объявление. Учитываем прокси
-    # (X-Forwarded-For), иначе за NAT/ревёрс-прокси все получат один IP.
     forwarded_for = request.headers.get("x-forwarded-for")
     if forwarded_for:
         client_ip = forwarded_for.split(",")[0].strip()
@@ -556,9 +550,6 @@ async def report_pet(fur_id: int, report: ReportCreate, request: Request):
         client_ip = "unknown"
 
     async with database.pool.acquire() as conn:
-        # ИСПРАВЛЕНО: проверка + вставка + скрытие выполняются в единой
-        # транзакции, чтобы при гонке (параллельные жалобы) нельзя было
-        # обойти лимит или скрыть объявление с частичными данными.
         async with conn.transaction():
             pet = await conn.fetchrow("SELECT id FROM lost_pets WHERE id = $1;", fur_id)
             if not pet:
@@ -578,10 +569,12 @@ async def report_pet(fur_id: int, report: ReportCreate, request: Request):
                 report.reason.strip(),
                 client_ip,
             )
+
             count = await conn.fetchval(
                 "SELECT COUNT(DISTINCT reporter_ip) FROM pet_reports WHERE pet_id = $1;",
                 fur_id,
             )
+
             if count >= 3:
                 await conn.execute(
                     """
@@ -592,6 +585,7 @@ async def report_pet(fur_id: int, report: ReportCreate, request: Request):
                     """,
                     fur_id,
                 )
+
     return {"message": "Жалоба принята", "reports_count": count}
 
 
@@ -603,8 +597,6 @@ async def login_page(request: Request):
 
 @app.post("/login")
 async def login(request: Request, username: str = Form(...), password: str = Form(...)):
-    # ИСПРАВЛЕНО: пароль сравнивается через hmac.compare_digest
-    # (защита от timing-атак вместо оператора ==).
     stored_password = USERS.get(username)
     if stored_password and hmac.compare_digest(stored_password, password):
         token = create_access_token(username, hours=2)
@@ -614,7 +606,6 @@ async def login(request: Request, username: str = Form(...), password: str = For
         )
         return response
     else:
-        # ИСПРАВЛЕНО: при неверном пароле отдавался код 200 (успех).
         return templates.TemplateResponse(
             request=request, name="login.html",
             context={"error": "Неверный логин или пароль"},
@@ -650,14 +641,29 @@ async def admin_delete_pet(fur_id: int, admin: str = Depends(verify_admin_token)
 
 @app.post("/admin/found/{fur_id}")
 async def admin_found_pet(fur_id: int, admin: str = Depends(verify_admin_token)):
-    """
-    обновление статуса животного, фиксация времени нахождения
-    """
-    # ИСПРАВЛЕНО: AND status = 'active' защищает found_at от перезаписи,
-    # как и в API-версии mark_as_found.
     async with database.pool.acquire() as conn:
         await conn.execute(
             "UPDATE lost_pets SET status = 'found', found_at = NOW() WHERE id = $1 AND status = 'active';",
+            fur_id,
+        )
+    return RedirectResponse(url="/admin", status_code=303)
+
+
+@app.post("/admin/approve/{fur_id}")
+async def admin_approve_pet(fur_id: int, admin: str = Depends(verify_admin_token)):
+    async with database.pool.acquire() as conn:
+        await conn.execute(
+            "UPDATE lost_pets SET moderation_status = 'approved', moderation_reason = NULL WHERE id = $1;",
+            fur_id,
+        )
+    return RedirectResponse(url="/admin", status_code=303)
+
+
+@app.post("/admin/reject/{fur_id}")
+async def admin_reject_pet(fur_id: int, admin: str = Depends(verify_admin_token)):
+    async with database.pool.acquire() as conn:
+        await conn.execute(
+            "UPDATE lost_pets SET moderation_status = 'rejected', moderation_reason = 'Отклонено администратором' WHERE id = $1;",
             fur_id,
         )
     return RedirectResponse(url="/admin", status_code=303)
