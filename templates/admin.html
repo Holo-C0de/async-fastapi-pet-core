@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Админка «Питомец рядом»</title>
+    <title>Админка «Питомец рядом 0.1»</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
         .ai-badge {
@@ -100,8 +100,15 @@
                                 </div>
                                 {% if pet.breed %}<div class="small text-muted mt-1">Порода: {{ pet.breed }}</div>{%
                                 endif %}
-                                <div class="small mt-1">Тип: <b>{{ 'Пропал' if pet.report_type == 'lost' else 'Найден'
-                                        }}</b></div>
+
+                                <!-- ИСПРАВЛЕННЫЙ БЛОК СТАТУСА -->
+                                <div class="small mt-1">
+                                    Тип заявки: <b>{{ 'Пропал' if pet.report_type == 'lost' else 'Найден' }}</b><br>
+                                    Статус поиска: <b
+                                        class="{% if pet.status == 'active' %}text-danger{% else %}text-success{% endif %}">
+                                        {{ 'Ищут' if pet.status == 'active' else 'Найден' }}
+                                    </b>
+                                </div>
                             </td>
 
                             <!-- Улица и координаты -->
@@ -135,7 +142,7 @@
                                 {% endif %}
                             </td>
 
-                            <!-- Статус поиска -->
+                            <!-- Статус поиска (Правый столбец) -->
                             <td>
                                 {% if pet.status == 'active' %}
                                 <span class="badge bg-info text-dark">Ищут</span>
@@ -245,11 +252,15 @@
         async function processQueue() {
             if (!confirm('Запустить обработку очереди Push?')) return;
             try {
-                const res = await fetch('/api/admin/process-push-jobs', { method: 'POST' });
+                const res = await fetch('/api/admin/process-push-jobs', {
+                    method: 'POST',
+                    credentials: 'same-origin'
+                });
                 if (res.ok) {
                     alert('Очередь push-уведомлений успешно обработана.');
                 } else {
-                    alert('Ошибка при обработке очереди.');
+                    const err = await res.json().catch(() => ({}));
+                    alert('Ошибка при обработке очереди: ' + (err.detail || res.statusText));
                 }
             } catch (e) {
                 alert('Ошибка сети: ' + e.message);
@@ -259,8 +270,8 @@
         // Открытие модалки редактирования
         async function openEditModal(id) {
             try {
-                const res = await fetch(`/api/pets/${id}`);
-                if (!res.ok) throw new Error('Не удалось загрузить данные');
+                const res = await fetch(`/api/pets/${id}`, { credentials: 'same-origin' });
+                if (!res.ok) throw new Error('Не удалось загрузить данные (возможно, вы не авторизованы)');
                 const pet = await res.json();
 
                 document.getElementById('edit-id').value = pet.id;
@@ -302,6 +313,7 @@
                 const res = await fetch(`/api/pets/${id}`, {
                     method: 'PATCH',
                     headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
                     body: JSON.stringify(data)
                 });
 
@@ -309,7 +321,7 @@
                     document.getElementById('editDialog').close();
                     location.reload();
                 } else {
-                    const err = await res.json();
+                    const err = await res.json().catch(() => ({}));
                     alert('Ошибка сохранения: ' + (err.detail || 'Неизвестная ошибка'));
                 }
             } catch (e) {
