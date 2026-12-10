@@ -159,12 +159,22 @@
                                 <button type="button" class="btn btn-sm btn-warning mb-1 w-100"
                                     onclick="reportPet({{ pet.id }})">⚠️ Пожаловаться</button>
 
+                                <!-- Кнопка Одобрить -->
                                 {% if pet.moderation_status != 'approved' %}
                                 <form action="/admin/approve/{{ pet.id }}" method="post" class="mb-1">
                                     <button type="submit" class="btn btn-sm btn-success w-100">✅ Одобрить</button>
                                 </form>
                                 {% endif %}
 
+                                <!-- Кнопка Отклонить -->
+                                {% if pet.moderation_status != 'rejected' %}
+                                <form action="/admin/reject/{{ pet.id }}" method="post" class="mb-1"
+                                    onsubmit="return confirm('Отклонить объявление #{{ pet.id }}? Оно останется в базе, но рассылка остановится.');">
+                                    <button type="submit" class="btn btn-sm btn-warning w-100">🚫 Отклонить</button>
+                                </form>
+                                {% endif %}
+
+                                <!-- Кнопки Найден / Вернуть в поиск -->
                                 {% if pet.status == 'active' %}
                                 <form action="/admin/found/{{ pet.id }}" method="post" class="mb-1">
                                     <button type="submit" class="btn btn-sm btn-primary w-100">🏠 Найден</button>
@@ -176,6 +186,7 @@
                                 </form>
                                 {% endif %}
 
+                                <!-- Кнопка Удалить -->
                                 <form action="/admin/delete/{{ pet.id }}" method="post"
                                     onsubmit="return confirm('Удалить объявление #{{ pet.id }} и его фото?');">
                                     <button type="submit" class="btn btn-sm btn-danger w-100">🗑 Удалить</button>
@@ -278,7 +289,7 @@
         // Отправка жалобы
         async function reportPet(id) {
             const reason = prompt('Укажите причину жалобы:', 'Нарушение правил');
-            if (reason === null) return; // Отмена
+            if (reason === null) return;
             if (!reason.trim()) return alert('Причина не может быть пустой');
 
             try {
