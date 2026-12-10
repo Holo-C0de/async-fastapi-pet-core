@@ -5,6 +5,8 @@ import asyncpg
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field, field_validator
 
+from notifications.schema import CREATE_PUSH_SUBSCRIPTIONS_TABLE
+
 logger = logging.getLogger(__name__)
 load_dotenv()
 pool = None
@@ -14,7 +16,6 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 async def startup():
     """
     Открытие пула -> подготовка к работе с базой.
-    Поддержка Render Postgres и Supabase (direct + transaction pooler).
     """
     global pool
     if not DATABASE_URL:
@@ -27,7 +28,6 @@ async def startup():
     if ssl_flag in ("1", "true", "yes", "require"):
         pool_kwargs["ssl"] = True
 
-    # Supabase transaction pooler (порт 6543) не поддерживает prepared statements.
     pooler_flag = os.getenv("DATABASE_USE_POOLER", "").strip().lower()
     if pooler_flag in ("1", "true", "yes"):
         pool_kwargs["statement_cache_size"] = 0
@@ -35,6 +35,10 @@ async def startup():
     try:
         pool = await asyncpg.create_pool(DATABASE_URL, **pool_kwargs)
         logger.info("Пул соединений с БД открыт")
+
+        async with pool.acquire() as conn:
+            await conn.execute(CREATE_PUSH_SUBSCRIPTIONS_TABLE)
+
     except Exception as e:
         logger.critical(f"Не удалось открыть пул соединений: {e}")
         raise

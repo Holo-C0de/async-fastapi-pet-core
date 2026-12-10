@@ -21,23 +21,28 @@ CREATE TABLE IF NOT EXISTS push_deliveries (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (pet_id, endpoint, stage)
 );
-"""
 
-
-CREATE_PUSH_ANNOUNCEMENT_JOBS_TABLE = """
-CREATE TABLE IF NOT EXISTS push_announcement_jobs (
-    pet_id BIGINT PRIMARY KEY,
-    latitude DOUBLE PRECISION,
-    longitude DOUBLE PRECISION,
-    published_at TIMESTAMPTZ NOT NULL,
-    next_stage INTEGER NOT NULL DEFAULT 1,
-    next_run_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    status TEXT NOT NULL DEFAULT 'pending',
-    last_error TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+-- Один получатель получает объявление только один раз, независимо от этапа.
+-- Отдельная таблица сохраняет старую историю этапов без удаления записей.
+CREATE TABLE IF NOT EXISTS push_recipients (
+    pet_id BIGINT NOT NULL,
+    endpoint TEXT NOT NULL REFERENCES push_subscriptions(endpoint) ON DELETE CASCADE,
+    PRIMARY KEY (pet_id, endpoint)
 );
+INSERT INTO push_recipients (pet_id, endpoint)
+SELECT DISTINCT pet_id, endpoint FROM push_deliveries
+ON CONFLICT DO NOTHING;
 
-CREATE INDEX IF NOT EXISTS idx_push_announcement_jobs_due
-    ON push_announcement_jobs (status, next_run_at);
+CREATE TABLE IF NOT EXISTS push_campaigns (
+    pet_id INTEGER PRIMARY KEY REFERENCES lost_pets(id) ON DELETE CASCADE,
+    latitude DOUBLE PRECISION NOT NULL CHECK (latitude BETWEEN -90 AND 90),
+    longitude DOUBLE PRECISION NOT NULL CHECK (longitude BETWEEN -180 AND 180),
+    published_at TIMESTAMPTZ NOT NULL,
+    last_stage INTEGER NOT NULL DEFAULT 0,
+    stopped BOOLEAN NOT NULL DEFAULT FALSE
+);
+-- Поле из PR #12. Без результата модерации рассылка запрещена.
+-- Существующие объявления не одобряем автоматически.
+ALTER TABLE lost_pets ADD COLUMN IF NOT EXISTS moderation_status TEXT;
 """
+

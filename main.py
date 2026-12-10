@@ -32,22 +32,14 @@ import database
 from database import FurUpdate, ReportCreate, UserAuth
 from notifications.router import router as notifications_router
 from notifications.scheduler import (
-    cancel_jobs,
-    delete_jobs,
-    pause_jobs,
-    process_due_jobs,
-    scheduler_loop,
+    run_due_campaigns,
+    run_scheduler,
     start_after_publication,
-)
-from notifications.schema import (
-    CREATE_PUSH_ANNOUNCEMENT_JOBS_TABLE,
-    CREATE_PUSH_SUBSCRIPTIONS_TABLE,
 )
 
 logger = logging.getLogger(__name__)
 
 # --- НАСТРОЙКИ SUPABASE STORAGE ---
-
 SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 BUCKET_NAME = "pets"
@@ -74,10 +66,8 @@ for key in os.environ:
     if key.startswith("MANAGER_USERNAME"):
         suffix = key.replace("MANAGER_USERNAME", "")
         password_key = f"MANAGER_PASSWORD{suffix}"
-
         username = os.getenv(key)
         password = os.getenv(password_key)
-
         if username and password:
             USERS[username] = password
 
@@ -115,7 +105,6 @@ def verify_password(password: str, stored_hash: str) -> bool:
 
 
 async def delete_photo_from_storage(photo_url: str | None):
-    """Неблокирующее удаление фото из Storage (сетевой вызов в отдельном потоке)."""
     if not photo_url or not supabase:
         return
     try:
@@ -123,15 +112,11 @@ async def delete_photo_from_storage(photo_url: str | None):
         await asyncio.to_thread(
             lambda: supabase.storage.from_(BUCKET_NAME).remove([file_name])
         )
-    except Exception as e:  # noqa: BLE001 — cleanup: любая ошибка Storage не должна ломать запрос
+    except Exception as e:
         logger.error(f"Не удалось удалить фото {photo_url} из Storage: {e}")
 
 
 def validate_coordinates(latitude: float | None, longitude: float | None) -> None:
-    """
-    Разрешает отсутствие обеих координат. Запрещает только одну или выход за диапазон.
-    Бросает HTTPException 422 — вызывать до сохранения объявления.
-    """
     if (latitude is None) != (longitude is None):
         raise HTTPException(
             status_code=422,
@@ -190,29 +175,10 @@ async def get_current_user(authorization: str | None = Header(default=None)) -> 
         raise HTTPException(status_code=401, detail="Неверный или истекший токен")
 
 
-async def get_optional_user(
-    authorization: str | None = Header(default=None),
-) -> dict | None:
-    if not authorization or not authorization.startswith("Bearer "):
-        return None
-    try:
-        return await get_current_user(authorization)
-    except HTTPException:
-        return None
-
-
 async def get_current_actor(
     authorization: str | None = Header(default=None),
     access_token: str | None = Cookie(default=None, alias="access_token"),
 ) -> dict:
-    """
-    Пропускает, если валиден хотя бы один из токенов:
-    - cookie access_token (админ/менеджер)
-    - Authorization: Bearer <user JWT>
-
-    Возвращает {"is_admin": bool, "user": dict | None}.
-    Иначе бросает 401.
-    """
     is_admin = False
     user: dict | None = None
 
@@ -236,10 +202,6 @@ async def get_current_actor(
 
 
 async def cleanup_found_pets():
-    """
-    автоудаление животных (3 дня)
-    проверка каждый час
-    """
     while True:
         try:
             async with database.pool.acquire() as conn:
@@ -252,7 +214,6 @@ async def cleanup_found_pets():
                 if deleted_rows:
                     for row in deleted_rows:
                         await delete_photo_from_storage(row["photo_url"])
-                        await delete_jobs(row["id"])
                     logger.info(
                         f"Автоочистка БД: удалены старые записи ({len(deleted_rows)})"
                     )
@@ -275,15 +236,22 @@ async def lifespan(app: FastAPI):
         await conn.execute(
             "ALTER TABLE lost_pets ADD COLUMN IF NOT EXISTS published_at TIMESTAMPTZ;"
         )
-        await conn.execute(CREATE_PUSH_SUBSCRIPTIONS_TABLE)
-        await conn.execute(CREATE_PUSH_ANNOUNCEMENT_JOBS_TABLE)
+        await conn.execute(
+            "ALTER TABLE lost_pets ADD COLUMN IF NOT EXISTS moderation_status TEXT DEFAULT 'pending';"
+        )
+        await conn.execute(
+            "ALTER TABLE lost_pets ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION;"
+        )
+        await conn.execute(
+            "ALTER TABLE lost_pets ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION;"
+        )
 
     cleanup_task = asyncio.create_task(cleanup_found_pets())
 
     scheduler_task: asyncio.Task | None = None
     if os.getenv("PUSH_SCHEDULER_ENABLED", "").strip() == "1":
-        scheduler_task = asyncio.create_task(scheduler_loop())
-        logger.info("Push scheduler запущен")
+        scheduler_task = asyncio.create_task(run_scheduler())
+        logger.info("Push scheduler (PR #17) запущен")
     else:
         logger.info("Push scheduler выключен (PUSH_SCHEDULER_ENABLED != 1)")
 
@@ -318,7 +286,6 @@ async def custom_http_exception_handler(request: Request, exc: FastAPIHTTPExcept
     return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
 
 
-# --- ЗАЩИТА ДОКУМЕНТАЦИИ ---
 @app.get("/openapi.json", include_in_schema=False)
 async def get_openapi(admin: str = Depends(verify_admin_token)):
     return app.openapi()
@@ -400,9 +367,6 @@ async def get_all_pets(
     pet_status: str = Query(default="active", alias="status"),
     moderation_status: str = "approved",
 ):
-    """
-    Выдача только активных и одобренных животных (вид, тип)
-    """
     query = "SELECT * FROM lost_pets WHERE 1=1"
     params = []
 
@@ -427,9 +391,6 @@ async def get_all_pets(
 
 @app.get("/api/my-pets")
 async def get_my_pets(current_user: dict = Depends(get_current_user)):
-    """
-    Выдача всех объявлений текущего пользователя
-    """
     async with database.pool.acquire() as conn:
         rows = await conn.fetch(
             "SELECT * FROM lost_pets WHERE user_id = $1 ORDER BY id DESC;",
@@ -440,18 +401,13 @@ async def get_my_pets(current_user: dict = Depends(get_current_user)):
 
 @app.get("/api/species")
 async def get_active_species():
-    """
-    Выдача списка видов активных животных в данный момент
-    """
     async with database.pool.acquire() as conn:
-        rows = await conn.fetch(
-            """
+        rows = await conn.fetch("""
             SELECT DISTINCT LOWER(species) AS species
             FROM lost_pets
             WHERE status = 'active' AND moderation_status = 'approved'
             ORDER BY species;
-            """
-        )
+        """)
     return [row["species"] for row in rows]
 
 
@@ -477,9 +433,8 @@ async def create_fur(
     contact_email: str | None = Form(default=None, max_length=100),
     contact_phone: str | None = Form(default=None, max_length=100),
     photo: UploadFile | None = File(default=None),
-    current_user: dict = Depends(get_current_user),  # <-- было get_optional_user
+    current_user: dict = Depends(get_current_user),
 ):
-    # 1. Валидация: обе координаты или ни одной, диапазон.
     validate_coordinates(latitude, longitude)
 
     clean_email = (
@@ -498,7 +453,7 @@ async def create_fur(
     clean_species = species.strip().lower()
     name_val = name.strip() if name and name.strip() else None
     breed_val = breed.strip() if breed and breed.strip() else None
-    user_id = current_user["id"]  # <-- всегда есть
+    user_id = current_user["id"]
     has_photo = bool(photo and photo.filename)
 
     if has_photo:
@@ -517,24 +472,22 @@ async def create_fur(
         if len(file_bytes) > MAX_PHOTO_SIZE:
             raise HTTPException(status_code=413, detail="Фото не должно превышать 5 МБ")
 
-    # С фото → ждёт модерации. Без фото → сразу approved.
     initial_mod_status = "pending" if has_photo else "approved"
 
-    # 2. Сохранение объявления и (если approved) постановка в очередь — одной транзакцией.
     async with database.pool.acquire() as conn, conn.transaction():
         new_pet = await conn.fetchrow(
             """
-                INSERT INTO lost_pets (
-                    user_id, name, species, breed, street, latitude, longitude,
-                    report_type, comment, contact_email, contact_phone,
-                    moderation_status, published_at
-                )
-                VALUES (
-                    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
-                    CASE WHEN $12 = 'approved' THEN NOW() ELSE NULL END
-                )
-                RETURNING *;
-                """,
+            INSERT INTO lost_pets (
+                user_id, name, species, breed, street, latitude, longitude,
+                report_type, comment, contact_email, contact_phone,
+                moderation_status, published_at
+            )
+            VALUES (
+                $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
+                CASE WHEN $12 = 'approved' THEN NOW() ELSE NULL END
+            )
+            RETURNING *;
+            """,
             user_id,
             name_val,
             clean_species,
@@ -556,14 +509,9 @@ async def create_fur(
             and longitude is not None
         ):
             await start_after_publication(
-                pet_id,
-                latitude,
-                longitude,
-                new_pet["published_at"],
-                connection=conn,
+                pet_id, latitude, longitude, new_pet["published_at"], connection=conn
             )
 
-    # 3. Загрузка фото (вне транзакции). При ошибке — откат объявления.
     if has_photo:
         file_ext = (
             photo.filename.rsplit(".", 1)[-1].lower()
@@ -586,12 +534,11 @@ async def create_fur(
                     public_url,
                     pet_id,
                 )
-        except Exception as e:  # noqa: BLE001 — при любой ошибке Storage откатываем объявление
+        except Exception as e:
             logger.error(f"Не удалось загрузить фото для pet_id={pet_id}: {e}")
             try:
                 async with database.pool.acquire() as conn:
                     await conn.execute("DELETE FROM lost_pets WHERE id = $1;", pet_id)
-                await delete_jobs(pet_id)
             except asyncpg.PostgresError as db_err:
                 logger.error(f"Не удалось откатить запись pet_id={pet_id}: {db_err}")
             raise HTTPException(
@@ -603,9 +550,7 @@ async def create_fur(
 
 @app.patch("/api/pets/{fur_id}")
 async def update_fur(
-    fur_id: int,
-    data: FurUpdate,
-    actor: dict = Depends(get_current_actor),
+    fur_id: int, data: FurUpdate, actor: dict = Depends(get_current_actor)
 ):
     async with database.pool.acquire() as conn:
         pet = await conn.fetchrow("SELECT * FROM lost_pets WHERE id = $1;", fur_id)
@@ -619,7 +564,6 @@ async def update_fur(
                     detail="Вы можете редактировать только свои объявления",
                 )
 
-        # Итоговые координаты после COALESCE.
         new_latitude = data.latitude if data.latitude is not None else pet["latitude"]
         new_longitude = (
             data.longitude if data.longitude is not None else pet["longitude"]
@@ -655,7 +599,8 @@ async def update_fur(
             )
 
             if (
-                updated_pet["moderation_status"] == "approved"
+                updated_pet["status"] == "active"
+                and updated_pet["moderation_status"] == "approved"
                 and updated_pet["published_at"] is not None
                 and updated_pet["latitude"] is not None
                 and updated_pet["longitude"] is not None
@@ -686,26 +631,16 @@ async def dell_fur(fur_id: int, actor: dict = Depends(get_current_actor)):
         if not is_admin:
             if not actor["user"] or pet["user_id"] != owner_id:
                 raise HTTPException(
-                    status_code=403,
-                    detail="Вы можете удалять только свои объявления",
+                    status_code=403, detail="Вы можете удалять только свои объявления"
                 )
-
         await conn.execute("DELETE FROM lost_pets WHERE id = $1;", fur_id)
 
     await delete_photo_from_storage(pet["photo_url"])
-    await delete_jobs(fur_id)
     return {"message": f"Животное с id={fur_id} и его фото удалены"}
 
 
 @app.patch("/api/pets/{fur_id}/found")
-async def mark_as_found(
-    fur_id: int,
-    actor: dict = Depends(get_current_actor),
-):
-    """
-    Обновление статуса животного на 'found' и фиксация времени находки
-    (автор объявления или администратор).
-    """
+async def mark_as_found(fur_id: int, actor: dict = Depends(get_current_actor)):
     async with database.pool.acquire() as conn:
         pet = await conn.fetchrow("SELECT * FROM lost_pets WHERE id = $1;", fur_id)
         if not pet:
@@ -730,19 +665,17 @@ async def mark_as_found(
             status_code=409, detail="Животное уже помечено как найденное"
         )
 
-    await cancel_jobs(fur_id)
     return {"message": "Статус животного обновлён на found", "data": dict(updated_pet)}
 
 
 @app.post("/api/pets/{fur_id}/report")
 async def report_pet(fur_id: int, report: ReportCreate, request: Request):
     forwarded_for = request.headers.get("x-forwarded-for")
-    if forwarded_for:
-        client_ip = forwarded_for.split(",")[0].strip()
-    elif request.client:
-        client_ip = request.client.host
-    else:
-        client_ip = "unknown"
+    client_ip = (
+        forwarded_for.split(",")[0].strip()
+        if forwarded_for
+        else (request.client.host if request.client else "unknown")
+    )
 
     count = 0
     async with database.pool.acquire() as conn, conn.transaction():
@@ -766,7 +699,6 @@ async def report_pet(fur_id: int, report: ReportCreate, request: Request):
             report.reason.strip(),
             client_ip,
         )
-
         count = await conn.fetchval(
             "SELECT COUNT(DISTINCT reporter_ip) FROM pet_reports WHERE pet_id = $1;",
             fur_id,
@@ -779,16 +711,6 @@ async def report_pet(fur_id: int, report: ReportCreate, request: Request):
                 SET moderation_status = 'pending',
                     moderation_reason = 'Скрыто по жалобам пользователей'
                 WHERE id = $1;
-                """,
-                fur_id,
-            )
-            await conn.execute(
-                """
-                UPDATE push_announcement_jobs
-                SET status = 'paused',
-                    last_error = 'Скрыто по жалобам пользователей',
-                    updated_at = NOW()
-                WHERE pet_id = $1 AND status IN ('pending', 'processing');
                 """,
                 fur_id,
             )
@@ -812,7 +734,7 @@ async def login(request: Request, username: str = Form(...), password: str = For
             key="access_token",
             value=token,
             httponly=True,
-            secure=True,
+            secure=True,  # Стенд на HTTPS (Render)
             samesite="lax",
             max_age=7200,
         )
@@ -851,7 +773,6 @@ async def admin_delete_pet(fur_id: int, admin: str = Depends(verify_admin_token)
         )
     if deleted_pet:
         await delete_photo_from_storage(deleted_pet["photo_url"])
-    await delete_jobs(fur_id)
     return RedirectResponse(url="/admin", status_code=303)
 
 
@@ -862,7 +783,6 @@ async def admin_found_pet(fur_id: int, admin: str = Depends(verify_admin_token))
             "UPDATE lost_pets SET status = 'found', found_at = NOW() WHERE id = $1 AND status = 'active';",
             fur_id,
         )
-    await cancel_jobs(fur_id)
     return RedirectResponse(url="/admin", status_code=303)
 
 
@@ -870,18 +790,17 @@ async def admin_found_pet(fur_id: int, admin: str = Depends(verify_admin_token))
 async def admin_approve_pet(fur_id: int, admin: str = Depends(verify_admin_token)):
     """
     Одобрение и постановка в очередь push — в одной транзакции.
-    published_at фиксируется один раз и не сбрасывается при повторном одобрении.
     """
     async with database.pool.acquire() as conn, conn.transaction():
         pet = await conn.fetchrow(
             """
-                UPDATE lost_pets
-                SET moderation_status = 'approved',
-                    moderation_reason = NULL,
-                    published_at = COALESCE(published_at, NOW())
-                WHERE id = $1
-                RETURNING *;
-                """,
+            UPDATE lost_pets
+            SET moderation_status = 'approved',
+                moderation_reason = NULL,
+                published_at = COALESCE(published_at, NOW())
+            WHERE id = $1
+            RETURNING *;
+            """,
             fur_id,
         )
 
@@ -904,7 +823,6 @@ async def admin_reject_pet(fur_id: int, admin: str = Depends(verify_admin_token)
             "UPDATE lost_pets SET moderation_status = 'rejected', moderation_reason = 'Отклонено администратором' WHERE id = $1;",
             fur_id,
         )
-    await pause_jobs(fur_id, reason="Отклонено администратором")
     return RedirectResponse(url="/admin", status_code=303)
 
 
@@ -912,8 +830,7 @@ async def admin_reject_pet(fur_id: int, admin: str = Depends(verify_admin_token)
 @app.post("/api/admin/process-push-jobs")
 async def admin_process_push_jobs(admin: str = Depends(verify_admin_token)):
     """
-    Прогнать очередь вручную (например, после аварийного рестарта).
-    Обычно не нужно: фоновый scheduler_loop крутится сам.
+    Прогнать очередь вручную.
     """
-    await process_due_jobs()
+    await run_due_campaigns()
     return {"message": "Очередь push обработана"}
