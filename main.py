@@ -786,6 +786,38 @@ async def admin_found_pet(fur_id: int, admin: str = Depends(verify_admin_token))
     return RedirectResponse(url="/admin", status_code=303)
 
 
+@app.post("/admin/activate/{fur_id}")
+async def admin_activate_pet(fur_id: int, admin: str = Depends(verify_admin_token)):
+    """
+    Возвращает статус животного в 'active' и перезапускает Push-рассылку с нуля.
+    """
+    async with database.pool.acquire() as conn, conn.transaction():
+        pet = await conn.fetchrow(
+            "UPDATE lost_pets SET status = 'active', found_at = NULL, published_at = NOW() WHERE id = $1 RETURNING *;",
+            fur_id,
+        )
+
+        if pet:
+            await conn.execute("DELETE FROM push_campaigns WHERE pet_id = $1;", fur_id)
+            await conn.execute("DELETE FROM push_recipients WHERE pet_id = $1;", fur_id)
+            await conn.execute("DELETE FROM push_deliveries WHERE pet_id = $1;", fur_id)
+
+            if (
+                pet["moderation_status"] == "approved"
+                and pet["latitude"] is not None
+                and pet["longitude"] is not None
+            ):
+                await start_after_publication(
+                    pet_id=pet["id"],
+                    latitude=pet["latitude"],
+                    longitude=pet["longitude"],
+                    published_at=pet["published_at"],
+                    connection=conn,
+                )
+
+    return RedirectResponse(url="/admin", status_code=303)
+
+
 @app.post("/admin/approve/{fur_id}")
 async def admin_approve_pet(fur_id: int, admin: str = Depends(verify_admin_token)):
     """
