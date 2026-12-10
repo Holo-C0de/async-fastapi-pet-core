@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Админка «Питомец рядом 0.1»</title>
+    <title>Админка «Питомец рядом»</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
         .ai-badge {
@@ -101,7 +101,6 @@
                                 {% if pet.breed %}<div class="small text-muted mt-1">Порода: {{ pet.breed }}</div>{%
                                 endif %}
 
-                                <!-- ИСПРАВЛЕННЫЙ БЛОК СТАТУСА -->
                                 <div class="small mt-1">
                                     Тип заявки: <b>{{ 'Пропал' if pet.report_type == 'lost' else 'Найден' }}</b><br>
                                     Статус поиска: <b
@@ -156,6 +155,10 @@
                                 <button type="button" class="btn btn-sm btn-secondary mb-1 w-100"
                                     onclick="openEditModal({{ pet.id }})">✏️ Редактировать</button>
 
+                                <!-- Кнопка Пожаловаться -->
+                                <button type="button" class="btn btn-sm btn-warning mb-1 w-100"
+                                    onclick="reportPet({{ pet.id }})">⚠️ Пожаловаться</button>
+
                                 {% if pet.moderation_status != 'approved' %}
                                 <form action="/admin/approve/{{ pet.id }}" method="post" class="mb-1">
                                     <button type="submit" class="btn btn-sm btn-success w-100">✅ Одобрить</button>
@@ -192,7 +195,7 @@
         {% endif %}
     </div>
 
-    <!-- Модальное окно для редактирования (нативный dialog) -->
+    <!-- Модальное окно для редактирования -->
     <dialog id="editDialog"
         style="border: none; border-radius: 12px; padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); width: 100%; max-width: 450px;">
         <h2 style="margin-top: 0; font-size: 18px; margin-bottom: 16px;">Редактирование #<span
@@ -272,11 +275,40 @@
             }
         }
 
+        // Отправка жалобы
+        async function reportPet(id) {
+            const reason = prompt('Укажите причину жалобы:', 'Нарушение правил');
+            if (reason === null) return; // Отмена
+            if (!reason.trim()) return alert('Причина не может быть пустой');
+
+            try {
+                const res = await fetch(`/api/pets/${id}/report`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ reason: reason.trim() })
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    alert(`Жалоба принята. Всего жалоб с уникальных IP: ${data.reports_count}`);
+                    if (data.reports_count >= 3) {
+                        alert('Объявление скрыто (переведено в pending), так как набрано 3 жалобы.');
+                    }
+                    location.reload();
+                } else {
+                    const err = await res.json().catch(() => ({}));
+                    alert('Ошибка: ' + (err.detail || 'Не удалось отправить жалобу'));
+                }
+            } catch (e) {
+                alert('Ошибка сети: ' + e.message);
+            }
+        }
+
         // Открытие модалки редактирования
         async function openEditModal(id) {
             try {
                 const res = await fetch(`/api/pets/${id}`, { credentials: 'same-origin' });
-                if (!res.ok) throw new Error('Не удалось загрузить данные (возможно, вы не авторизованы)');
+                if (!res.ok) throw new Error('Не удалось загрузить данные');
                 const pet = await res.json();
 
                 document.getElementById('edit-id').value = pet.id;
