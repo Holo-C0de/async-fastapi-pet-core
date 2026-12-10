@@ -26,6 +26,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials  # <-- ДОБАВЛЕНО
 from supabase import Client, create_client
 
 import database
@@ -83,6 +84,10 @@ templates = Jinja2Templates(directory="templates")
 CORS_ORIGINS = [
     o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()
 ] or ["http://localhost:8000"]
+
+# --- НОВЫЕ ФУНКЦИИ БЕЗОПАСНОСТИ ДЛЯ SWAGGER ---
+security_bearer = HTTPBearer()
+security_optional = HTTPBearer(auto_error=False)
 
 
 # --- ФУНКЦИИ ПАРОЛЕЙ И УДАЛЕНИЯ ФОТО ---
@@ -152,10 +157,11 @@ def verify_admin_token(
         raise HTTPException(status_code=401, detail="Неверный токен")
 
 
-async def get_current_user(authorization: str | None = Header(default=None)) -> dict:
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Требуется авторизация")
-    token = authorization.split(" ", 1)[1]
+# ИЗМЕНЕНО: Используем HTTPBearer для Swagger
+async def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(security_bearer),
+) -> dict:
+    token = credentials.credentials
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         sub = str(payload.get("sub"))
@@ -175,9 +181,10 @@ async def get_current_user(authorization: str | None = Header(default=None)) -> 
         raise HTTPException(status_code=401, detail="Неверный или истекший токен")
 
 
+# ИЗМЕНЕНО: Принимает и куки (для админа), и Bearer (для юзера)
 async def get_current_actor(
-    authorization: str | None = Header(default=None),
     access_token: str | None = Cookie(default=None, alias="access_token"),
+    credentials: HTTPAuthorizationCredentials | None = Depends(security_optional),
 ) -> dict:
     is_admin = False
     user: dict | None = None
@@ -189,10 +196,20 @@ async def get_current_actor(
         except HTTPException:
             pass
 
-    if authorization and authorization.startswith("Bearer "):
+    if credentials:
         try:
-            user = await get_current_user(authorization)
-        except HTTPException:
+            token = credentials.credentials
+            payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+            sub = str(payload.get("sub"))
+            if sub.startswith("user:"):
+                user_id = int(sub.split(":")[1])
+                async with database.pool.acquire() as conn:
+                    db_user = await conn.fetchrow(
+                        "SELECT id, email FROM fur_users WHERE id = $1;", user_id
+                    )
+                if db_user:
+                    user = dict(db_user)
+        except Exception:
             pass
 
     if not is_admin and not user:
