@@ -166,6 +166,11 @@
                                 <form action="/admin/found/{{ pet.id }}" method="post" class="mb-1">
                                     <button type="submit" class="btn btn-sm btn-primary w-100">🏠 Найден</button>
                                 </form>
+                                {% else %}
+                                <form action="/admin/activate/{{ pet.id }}" method="post" class="mb-1">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary w-100">🔄 Вернуть в
+                                        поиск</button>
+                                </form>
                                 {% endif %}
 
                                 <form action="/admin/delete/{{ pet.id }}" method="post"
