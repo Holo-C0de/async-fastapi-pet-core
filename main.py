@@ -5,6 +5,7 @@ import logging
 import os
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
+from typing import Annotated
 
 import asyncpg
 import jwt
@@ -27,6 +28,7 @@ from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials  # <-- ДОБАВЛЕНО
+from pydantic import WithJsonSchema
 from supabase import Client, create_client
 
 import database
@@ -88,6 +90,20 @@ CORS_ORIGINS = [
 # --- НОВЫЕ ФУНКЦИИ БЕЗОПАСНОСТИ ДЛЯ SWAGGER ---
 security_bearer = HTTPBearer()
 security_optional = HTTPBearer(auto_error=False)
+
+# --- ИСПРАВЛЕНИЕ ЗАГРУЗКИ ФОТО В SWAGGER ---
+# Начиная с FastAPI 0.129.1 схема OpenAPI для UploadFile содержит
+# contentMediaType вместо format: "binary". Swagger UI 5.x не понимает
+# contentMediaType и показывает текстовое поле вместо кнопки "Choose File".
+# Содержимое файла уходит строкой без filename, Starlette парсит её не как
+# файл, и запрос падает с 422 "Expected UploadFile, received: <class 'str'>".
+# Явная JSON-схема возвращает кнопку выбора файла. Работает и на старых
+# версиях FastAPI.
+# Источник: https://github.com/fastapi/fastapi/discussions/14975
+UploadImage = Annotated[
+    UploadFile,
+    WithJsonSchema({"type": "string", "format": "binary"}),
+]
 
 
 # --- ФУНКЦИИ ПАРОЛЕЙ И УДАЛЕНИЯ ФОТО ---
@@ -157,28 +173,33 @@ def verify_admin_token(
         raise HTTPException(status_code=401, detail="Неверный токен")
 
 
+def _decode_user_id(token: str) -> int:
+    """Декодирует Bearer-токен пользователя и возвращает его id из БД."""
+    payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+    sub = str(payload.get("sub"))
+    if not sub.startswith("user:"):
+        raise HTTPException(status_code=401, detail="Неверный тип токена")
+    try:
+        return int(sub.split(":", 1)[1])
+    except ValueError:
+        raise HTTPException(status_code=401, detail="Неверный тип токена")
+
+
 # ИЗМЕНЕНО: Используем HTTPBearer для Swagger
 async def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security_bearer),
 ) -> dict:
-    token = credentials.credentials
     try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        sub = str(payload.get("sub"))
-        if not sub.startswith("user:"):
-            raise HTTPException(status_code=401, detail="Неверный тип токена")
-        user_id = int(sub.split(":")[1])
-        async with database.pool.acquire() as conn:
-            user = await conn.fetchrow(
-                "SELECT id, email FROM fur_users WHERE id = $1;", user_id
-            )
-        if not user:
-            raise HTTPException(status_code=401, detail="Пользователь не найден")
-        return dict(user)
-    except HTTPException:
-        raise
-    except (jwt.PyJWTError, ValueError):
+        user_id = _decode_user_id(credentials.credentials)
+    except jwt.PyJWTError:
         raise HTTPException(status_code=401, detail="Неверный или истекший токен")
+    async with database.pool.acquire() as conn:
+        user = await conn.fetchrow(
+            "SELECT id, email FROM fur_users WHERE id = $1;", user_id
+        )
+    if not user:
+        raise HTTPException(status_code=401, detail="Пользователь не найден")
+    return dict(user)
 
 
 # ИЗМЕНЕНО: Принимает и куки (для админа), и Bearer (для юзера)
@@ -198,17 +219,13 @@ async def get_current_actor(
 
     if credentials:
         try:
-            token = credentials.credentials
-            payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-            sub = str(payload.get("sub"))
-            if sub.startswith("user:"):
-                user_id = int(sub.split(":")[1])
-                async with database.pool.acquire() as conn:
-                    db_user = await conn.fetchrow(
-                        "SELECT id, email FROM fur_users WHERE id = $1;", user_id
-                    )
-                if db_user:
-                    user = dict(db_user)
+            user_id = _decode_user_id(credentials.credentials)
+            async with database.pool.acquire() as conn:
+                db_user = await conn.fetchrow(
+                    "SELECT id, email FROM fur_users WHERE id = $1;", user_id
+                )
+            if db_user:
+                user = dict(db_user)
         except Exception:
             pass
 
@@ -261,6 +278,15 @@ async def lifespan(app: FastAPI):
         )
         await conn.execute(
             "ALTER TABLE lost_pets ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION;"
+        )
+        # ОПТИМИЗАЦИЯ: индексы под частые фильтры списков и автоочистку.
+        await conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_lost_pets_status_moderation"
+            " ON lost_pets (status, moderation_status);"
+        )
+        await conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_lost_pets_found_at"
+            " ON lost_pets (found_at) WHERE status = 'found';"
         )
 
     cleanup_task = asyncio.create_task(cleanup_found_pets())
@@ -437,6 +463,21 @@ async def get_one_pet(fur_id: int):
     return dict(pet)
 
 
+def _upload_photo(file_name: str, file_bytes: bytes, content_type: str | None) -> str:
+    """Загружает фото в Supabase Storage и возвращает публичный URL.
+
+    ОПТИМИЗАЦИЯ: загрузка и получение URL выполняются в одном потоке,
+    а не двумя последовательными asyncio.to_thread.
+    """
+    bucket = supabase.storage.from_(BUCKET_NAME)
+    bucket.upload(
+        path=file_name,
+        file=file_bytes,
+        file_options={"content-type": content_type, "upsert": "true"},
+    )
+    return bucket.get_public_url(file_name)
+
+
 @app.post("/api/pets", status_code=201)
 async def create_fur(
     name: str | None = Form(default=None, max_length=100),
@@ -449,7 +490,8 @@ async def create_fur(
     comment: str = Form(..., min_length=1, max_length=2000),
     contact_email: str | None = Form(default=None, max_length=100),
     contact_phone: str | None = Form(default=None, max_length=100),
-    photo: UploadFile | None = File(default=None),
+    # ИЗМЕНЕНО: UploadImage вместо UploadFile, чинит выбор файла в Swagger UI.
+    photo: UploadImage = File(default=None),
     current_user: dict = Depends(get_current_user),
 ):
     validate_coordinates(latitude, longitude)
@@ -537,22 +579,19 @@ async def create_fur(
         )
         file_name = f"pet_{pet_id}.{file_ext}"
         try:
-            await asyncio.to_thread(
-                lambda: supabase.storage.from_(BUCKET_NAME).upload(
-                    path=file_name,
-                    file=file_bytes,
-                    file_options={"content-type": photo.content_type, "upsert": "true"},
-                )
+            public_url = await asyncio.to_thread(
+                _upload_photo, file_name, file_bytes, photo.content_type
             )
-            public_url = supabase.storage.from_(BUCKET_NAME).get_public_url(file_name)
             async with database.pool.acquire() as conn:
                 new_pet = await conn.fetchrow(
                     "UPDATE lost_pets SET photo_url = $1 WHERE id = $2 RETURNING *;",
                     public_url,
                     pet_id,
                 )
-        except Exception as e:
-            logger.error(f"Не удалось загрузить фото для pet_id={pet_id}: {e}")
+        except Exception:
+            # ИЗМЕНЕНО: logger.exception пишет полный traceback в журнал Render,
+            # чтобы было видно точную причину ошибки загрузки фото.
+            logger.exception(f"Не удалось загрузить фото для pet_id={pet_id}")
             try:
                 async with database.pool.acquire() as conn:
                     await conn.execute("DELETE FROM lost_pets WHERE id = $1;", pet_id)
