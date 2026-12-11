@@ -26,13 +26,23 @@
 
 <body class="bg-light">
     <nav class="navbar navbar-dark bg-dark px-4">
-        <span class="navbar-brand mb-0 h1">🐾 Питомец рядом (Админка)</span>
+        <span class="navbar-brand mb-0 h1">
+            🐾 Питомец рядом (Админка)
+            <span class="badge bg-danger ms-2 align-middle" style="font-size: 12px;">⚠️ UNSTABLE</span>
+        </span>
         <div class="d-flex gap-2">
             <button onclick="processQueue()" class="btn btn-outline-warning btn-sm">⚙️ Обработать Push</button>
             <a href="/docs" class="btn btn-outline-light btn-sm" target="_blank">Swagger API</a>
             <a href="/logout" class="btn btn-danger btn-sm">Выйти</a>
         </div>
     </nav>
+
+    <!-- Плашка с предупреждением -->
+    <div class="alert alert-warning rounded-0 border-bottom text-center mb-0 py-2" role="alert"
+        style="font-size: 14px;">
+        <strong>⚠️ Нестабильная версия:</strong> Создание объявлений временно не работает (проблема с авторизацией).
+        Push-уведомления технически работают.
+    </div>
 
     <div class="container-fluid mt-4 px-4">
         <div class="card shadow-sm">
