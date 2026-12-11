@@ -533,6 +533,11 @@ async def create_fur(
 
     initial_mod_status = "pending" if has_photo else "approved"
 
+    # ИСПРАВЛЕНИЕ: Вычисляем время публикации в Python, чтобы избежать ошибки типов в asyncpg
+    published_at_val = (
+        datetime.now(timezone.utc) if initial_mod_status == "approved" else None
+    )
+
     async with database.pool.acquire() as conn, conn.transaction():
         new_pet = await conn.fetchrow(
             """
@@ -542,8 +547,7 @@ async def create_fur(
                 moderation_status, published_at
             )
             VALUES (
-                $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
-                CASE WHEN $12::text = 'approved' THEN NOW() ELSE NULL END
+                $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13
             )
             RETURNING *;
             """,
@@ -559,6 +563,7 @@ async def create_fur(
             clean_email,
             clean_phone,
             initial_mod_status,
+            published_at_val,  # <-- Передаем вычисленное время (или None)
         )
         pet_id = new_pet["id"]
 
