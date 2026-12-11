@@ -501,7 +501,7 @@ async def create_fur(
             )
             VALUES (
                 $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
-                CASE WHEN $12 = 'approved' THEN NOW() ELSE NULL END
+                CASE WHEN $12::text = 'approved' THEN NOW() ELSE NULL END
             )
             RETURNING *;
             """,
