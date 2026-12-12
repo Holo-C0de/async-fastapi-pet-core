@@ -1,47 +1,26 @@
-// src/lib/species.ts
+import { localeTag, speciesLabel as translateSpecies, type Locale, type TranslationKey } from './i18n';
 
-// Перевод видов с английского на русский. Всё, чего нет в карте,
-// выводится как есть с заглавной буквы: никаких хардкодов в фильтрах.
-const SPECIES_RU: Record<string, string> = {
-  fox: 'Лиса',
-  fennec: 'Фенек',
-  dog: 'Собака',
-  cat: 'Кошка',
-  bird: 'Птица',
-  parrot: 'Попугай',
-  rabbit: 'Кролик',
-  hare: 'Заяц',
-  hamster: 'Хомяк',
-  guinea_pig: 'Морская свинка',
-  ferret: 'Хорёк',
-  turtle: 'Черепаха',
-  snake: 'Змея',
-  reptile: 'Рептилия',
-  other: 'Другое',
-};
-
-export function speciesLabel(raw: string): string {
-  const key = raw.trim().toLowerCase();
-  return SPECIES_RU[key] ?? raw.charAt(0).toUpperCase() + raw.slice(1);
+export function speciesLabel(raw: string, locale: Locale): string {
+  return translateSpecies(raw, locale);
 }
 
 export interface TimeFilter {
   value: 'all' | 'hour' | 'day' | 'week' | 'month';
-  label: string;
+  key: TranslationKey;
 }
 
 export const TIME_FILTERS: TimeFilter[] = [
-  { value: 'all', label: 'За все время' },
-  { value: 'hour', label: 'За час' },
-  { value: 'day', label: 'За сегодня' },
-  { value: 'week', label: 'За неделю' },
-  { value: 'month', label: 'За месяц' },
+  { value: 'all', key: 'filters.timeAll' },
+  { value: 'hour', key: 'filters.timeHour' },
+  { value: 'day', key: 'filters.timeDay' },
+  { value: 'week', key: 'filters.timeWeek' },
+  { value: 'month', key: 'filters.timeMonth' },
 ];
 
-export function formatDateTime(iso: string): string {
+export function formatDateTime(iso: string, locale: Locale): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString('ru-RU', {
+  return d.toLocaleString(localeTag(locale), {
     day: 'numeric',
     month: 'long',
     hour: '2-digit',
