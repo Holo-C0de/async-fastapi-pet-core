@@ -2,10 +2,11 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { MapContainer, Marker, TileLayer, useMapEvents, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { useNavigate, useSearchParams } from 'react-router-dom'; // <-- ДОБАВЛЕН useSearchParams
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, api } from '../api';
 import Spinner from '../components/Spinner';
 import { useAuth } from '../auth/AuthContext';
+import { useI18n } from '../lib/I18nProvider';
 import { speciesLabel } from '../lib/species';
 
 const DEFAULT_CENTER: [number, number] = [55.751244, 37.618423];
@@ -35,8 +36,8 @@ function MapController({ center }: { center: [number, number] }) {
 export default function CreatePet() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  
-  // Читаем параметр из URL. Если ?type=found, то сразу ставим 'found'.
+  const { t, locale } = useI18n();
+
   const [searchParams] = useSearchParams();
   const initialType = searchParams.get('type') === 'found' ? 'found' : 'lost';
 
@@ -50,7 +51,7 @@ export default function CreatePet() {
   const [longitude, setLongitude] = useState('');
   const [contactEmail, setContactEmail] = useState(user?.email ?? '');
   const [contactPhone, setContactPhone] = useState('');
-  
+
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
 
@@ -74,7 +75,8 @@ export default function CreatePet() {
 
   function handleGetLocation() {
     if (!navigator.geolocation) {
-      return alert('Геолокация не поддерживается вашим браузером');
+      alert(t('create.geoUnsupported'));
+      return;
     }
     setGeoLoading(true);
     navigator.geolocation.getCurrentPosition(
@@ -86,7 +88,7 @@ export default function CreatePet() {
         setGeoLoading(false);
       },
       () => {
-        alert('Не удалось определить местоположение. Разрешите доступ в браузере.');
+        alert(t('create.geoError'));
         setGeoLoading(false);
       },
       { timeout: 10000 }
@@ -106,17 +108,17 @@ export default function CreatePet() {
 
     const lat = Number.parseFloat(latitude);
     const lng = Number.parseFloat(longitude);
-    
+
     if (!species || !street.trim()) {
-      setError('Заполните вид животного и улицу');
+      setError(t('create.speciesStreetRequired'));
       return;
     }
     if (!contactEmail.trim() && !contactPhone.trim()) {
-      setError('Оставьте хотя бы один способ связи (телефон или email)');
+      setError(t('create.contactRequired'));
       return;
     }
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-      setError('Кликните по карте, чтобы указать место потери/находки');
+      setError(t('create.mapRequired'));
       return;
     }
 
@@ -126,7 +128,7 @@ export default function CreatePet() {
         name: name.trim() || undefined,
         species,
         street: street.trim(),
-        comment: comment.trim() || undefined,
+        comment: comment.trim(),
         latitude: lat,
         longitude: lng,
         contact_email: contactEmail.trim() || undefined,
@@ -136,85 +138,84 @@ export default function CreatePet() {
       });
       navigate('/', { state: { created: true } });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Не удалось создать объявление');
+      setError(err instanceof ApiError ? err.message : t('create.createError'));
       setSending(false);
     }
   }
 
-  if (sending) return <Spinner label="Хвост лисы уже указывает на карту..." />;
+  if (sending) return <Spinner label={t('create.sending')} />;
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <h1 className="text-3xl font-extrabold text-white">Новое <span className="text-amber-500">объявление</span></h1>
-      <p className="mt-2 text-zinc-400">Заполните форму и кликните по карте: хвост лисы укажет место.</p>
+      <h1 className="text-3xl font-extrabold text-white">{t('create.title')} <span className="text-amber-500">{t('create.titleAccent')}</span></h1>
+      <p className="mt-2 text-zinc-400">{t('create.subtitle')}</p>
       {error && <div className="alert-error mt-6">{error}</div>}
 
       <form onSubmit={handleSubmit} className="mt-6 grid gap-8 lg:grid-cols-2">
         <div className="space-y-4 rounded-2xl border border-zinc-800 bg-[#1C212B]/80 p-6">
-          
-          {/* ПЕРЕКЛЮЧАТЕЛЬ СТАТУСА */}
+
           <div className="mb-2 flex rounded-xl border border-zinc-700 bg-[#161A23] p-1">
             <button
               type="button"
               onClick={() => setReportType('lost')}
               className={`flex-1 rounded-lg py-2.5 text-sm font-semibold transition-all duration-300 ${
-                reportType === 'lost' 
-                  ? 'bg-rose-500/20 text-rose-300 shadow-sm border border-rose-500/30' 
+                reportType === 'lost'
+                  ? 'bg-rose-500/20 text-rose-300 shadow-sm border border-rose-500/30'
                   : 'text-zinc-400 hover:text-white'
               }`}
             >
-              🚨 Я потерял питомца
+              {t('create.lostBtn')}
             </button>
             <button
               type="button"
               onClick={() => setReportType('found')}
               className={`flex-1 rounded-lg py-2.5 text-sm font-semibold transition-all duration-300 ${
-                reportType === 'found' 
-                  ? 'bg-emerald-500/20 text-emerald-300 shadow-sm border border-emerald-500/30' 
+                reportType === 'found'
+                  ? 'bg-emerald-500/20 text-emerald-300 shadow-sm border border-emerald-500/30'
                   : 'text-zinc-400 hover:text-white'
               }`}
             >
-              🏠 Я нашёл питомца
+              {t('create.foundBtn')}
             </button>
           </div>
 
           <div>
-            <label className="label" htmlFor="pet-name">Кличка (если известна)</label>
-            <input id="pet-name" className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Рыжик" />
+            <label className="label" htmlFor="pet-name">{t('create.nameLabel')}</label>
+            <input id="pet-name" className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('create.namePlaceholder')} />
           </div>
 
           <div>
-            <label className="label" htmlFor="pet-species">Вид *</label>
+            <label className="label" htmlFor="pet-species">{t('create.speciesLabel')}</label>
             <select id="pet-species" className="input" value={species} onChange={(e) => setSpecies(e.target.value)}>
-              <option value="">Выберите вид</option>
-              {speciesList.map((sp) => <option key={sp} value={sp}>{speciesLabel(sp)}</option>)}
+              <option value="">{t('create.speciesPlaceholder')}</option>
+              {speciesList.map((sp) => <option key={sp} value={sp}>{speciesLabel(sp, locale)}</option>)}
             </select>
           </div>
 
           <div>
-            <label className="label" htmlFor="pet-street">Улица / район *</label>
-            <input id="pet-street" className="input" value={street} onChange={(e) => setStreet(e.target.value)} placeholder="ул. Лесная, возле парка" />
+            <label className="label" htmlFor="pet-street">{t('create.streetLabel')}</label>
+            <input id="pet-street" className="input" value={street} onChange={(e) => setStreet(e.target.value)} placeholder={t('create.streetPlaceholder')} />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="label" htmlFor="pet-lat">Широта</label>
+              <label className="label" htmlFor="pet-lat">{t('create.latitude')}</label>
               <input id="pet-lat" className="input" type="number" step="any" value={latitude} onChange={(e) => setLatitude(e.target.value)} placeholder="55.751244" />
             </div>
             <div>
-              <label className="label" htmlFor="pet-lng">Долгота</label>
+              <label className="label" htmlFor="pet-lng">{t('create.longitude')}</label>
               <input id="pet-lng" className="input" type="number" step="any" value={longitude} onChange={(e) => setLongitude(e.target.value)} placeholder="37.618423" />
             </div>
           </div>
 
           <div>
-            <label className="label" htmlFor="pet-comment">Особые приметы *</label>
-            <textarea id="pet-comment" className="input min-h-[80px] resize-y" value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Ошейник, пятно на лапе, окрас..." required />
+            <label className="label" htmlFor="pet-comment">{t('create.traitsLabel')}</label>
+            <textarea id="pet-comment" className="input min-h-[80px] resize-y" value={comment} onChange={(e) => setComment(e.target.value)} placeholder={t('create.traitsPlaceholder')} required />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="label" htmlFor="pet-phone">Телефон</label>
+              <label className="label" htmlFor="pet-phone">{t('create.phone')}</label>
               <input id="pet-phone" className="input" type="tel" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} placeholder="+7 900 000-00-00" />
             </div>
             <div>
@@ -224,12 +225,12 @@ export default function CreatePet() {
           </div>
 
           <div>
-            <label className="label" htmlFor="pet-photo">Фото питомца</label>
+            <label className="label" htmlFor="pet-photo">{t('create.photo')}</label>
             <input id="pet-photo" type="file" accept="image/*" onChange={handlePhotoChange} className="block w-full cursor-pointer rounded-xl border border-dashed border-zinc-700 bg-[#161A23] px-4 py-3 text-sm text-zinc-400 transition-all duration-300 file:mr-4 file:rounded-lg file:border-0 file:bg-orange-600 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:border-amber-500 file:hover:bg-amber-500" />
-            {photoPreview && <img src={photoPreview} alt="Предпросмотр" className="mt-3 h-40 w-full rounded-xl border border-zinc-800 object-cover" />}
+            {photoPreview && <img src={photoPreview} alt={t('create.previewAlt')} className="mt-3 h-40 w-full rounded-xl border border-zinc-800 object-cover" />}
           </div>
 
-          <button type="submit" className="btn-primary w-full">Опубликовать</button>
+          <button type="submit" className="btn-primary w-full">{t('create.publish')}</button>
         </div>
 
         <div className="flex flex-col gap-3">
@@ -247,7 +248,7 @@ export default function CreatePet() {
               <line x1="2" y1="12" x2="6" y2="12" />
               <line x1="18" y1="12" x2="22" y2="12" />
             </svg>
-            {geoLoading ? 'Определяем...' : 'Моё местоположение'}
+            {geoLoading ? t('create.locating') : t('create.myLocation')}
           </button>
 
           <div className="fox-map-cursor overflow-hidden rounded-2xl border border-zinc-800 flex-1">

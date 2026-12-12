@@ -3,18 +3,20 @@ import { Link } from 'react-router-dom';
 import { ApiError, api } from '../api';
 import HeroFox from '../components/HeroFox';
 import PetCard from '../components/PetCard';
-import { enablePushNotifications } from '../push';
+import { useI18n } from '../lib/I18nProvider';
 import { speciesLabel, TIME_FILTERS } from '../lib/species';
+import type { TranslationKey } from '../lib/i18n';
+import { enablePushNotifications } from '../push';
 import type { Pet } from '../types';
 
 type TimeFilterValue = (typeof TIME_FILTERS)[number]['value'];
 type StatusFilter = 'all' | 'lost' | 'found';
 type FeedMode = 'list' | 'map';
 
-const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
-  { value: 'all', label: 'Все' },
-  { value: 'lost', label: 'Пропал' },
-  { value: 'found', label: 'Найден' },
+const STATUS_FILTERS: { value: StatusFilter; key: TranslationKey }[] = [
+  { value: 'all', key: 'filters.all' },
+  { value: 'lost', key: 'filters.lost' },
+  { value: 'found', key: 'filters.found' },
 ];
 
 function PetCardSkeleton() {
@@ -35,6 +37,7 @@ function PetCardSkeleton() {
 }
 
 export default function Home() {
+  const { t, locale } = useI18n();
   const [speciesList, setSpeciesList] = useState<string[]>([]);
   const [activeSpecies, setActiveSpecies] = useState<string | null>(null);
   const [timeFilter, setTimeFilter] = useState<TimeFilterValue>('all');
@@ -68,15 +71,16 @@ export default function Home() {
       const data = await api.getPets({
         species: activeSpecies ?? undefined,
         time_filter: timeFilter === 'all' ? undefined : timeFilter,
-        status: statusFilter === 'all' ? undefined : statusFilter,
+        status: 'active',
+        report_type: statusFilter === 'all' ? undefined : statusFilter,
       });
       setPets(data);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Не удалось загрузить объявления');
+      setError(err instanceof ApiError ? err.message : t('feed.loadError'));
     } finally {
       setLoading(false);
     }
-  }, [activeSpecies, timeFilter, statusFilter]);
+  }, [activeSpecies, timeFilter, statusFilter, t]);
 
   useEffect(() => { void loadPets(); }, [loadPets]);
 
@@ -84,7 +88,7 @@ export default function Home() {
     const q = search.trim().toLowerCase();
     if (!q) return pets;
     return pets.filter((p) =>
-      [p.name, p.street, p.comment ?? ''].some((field) =>
+      [p.name ?? '', p.street, p.comment ?? ''].some((field) =>
         field.toLowerCase().includes(q)
       )
     );
@@ -94,10 +98,10 @@ export default function Home() {
     setRadarLoading(true);
     setRadarMessage(null);
     try {
-      setRadarMessage(await enablePushNotifications());
+      setRadarMessage(t((await enablePushNotifications()) as TranslationKey));
       setRadarOk(true);
     } catch (err) {
-      setRadarMessage(err instanceof Error ? err.message : 'Ошибка при подключении');
+      setRadarMessage(t((err instanceof Error ? err.message : 'radar.error') as TranslationKey));
       setRadarOk(false);
     } finally {
       setRadarLoading(false);
@@ -115,30 +119,30 @@ export default function Home() {
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75"></span>
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-500"></span>
               </span>
-              Быстрый поиск и спасение питомцев
+              {t('hero.badge')}
             </div>
 
             <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
-              Потерялся питомец? <br className="hidden sm:block" />
+              {t('hero.title')} <br className="hidden sm:block" />
               <span className="bg-gradient-to-r from-amber-400 to-orange-600 bg-clip-text text-transparent">
-                Мы поможем найти.
+                {t('hero.titleAccent')}
               </span>
             </h1>
             <p className="mt-4 max-w-xl text-base text-zinc-300 sm:text-lg">
-              Народные объявления и гео-оповещения для поиска любых животных — от кошек и собак до экзотических лис. Экспертные инструкции по безопасной поимке и первой помощи.
+              {t('hero.subtitle')}
             </p>
 
-            {/* ОБНОВЛЕННЫЕ КНОПКИ */}
+            {/* КНОПКИ */}
             <div className="mt-6 flex flex-wrap gap-3">
               <Link to="/create?type=lost" className="btn-primary">
-                Пропал питомец
+                {t('hero.lostPet')}
               </Link>
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new CustomEvent('open-first-aid', { detail: { mode: 'stray' } }))}
                 className="btn-ghost"
               >
-                Я нашёл питомца
+                {t('hero.foundPet')}
               </button>
 
               <button
@@ -147,7 +151,7 @@ export default function Home() {
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-5 py-2.5 font-semibold text-rose-300 transition-all duration-300 hover:-translate-y-0.5 hover:bg-rose-500/20 active:translate-y-0 active:scale-95"
               >
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor"><path d="M9 3h6a1 1 0 0 1 1 1v2h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3V4a1 1 0 0 1 1-1zm1 3h4V5h-4v1zm1 5v2H9v2h2v2h2v-2h2v-2h-2v-2h-2z" /></svg>
-                Первая помощь животному
+                {t('hero.firstAidAnimal')}
               </button>
 
               <a
@@ -160,7 +164,7 @@ export default function Home() {
                   <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
                   <circle cx="12" cy="10" r="3"></circle>
                 </svg>
-                Карта ветклиник
+                {t('hero.vetMap')}
               </a>
             </div>
           </div>
@@ -178,45 +182,45 @@ export default function Home() {
           <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
             <div className="min-w-0 flex-1 space-y-4">
               <div>
-                <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#8E96A4]">Вид животного</p>
+                <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#8E96A4]">{t('filters.species')}</p>
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" onClick={() => setActiveSpecies(null)} className={`pill ${activeSpecies === null ? 'pill-active' : 'pill-idle'}`}>Все</button>
+                  <button type="button" onClick={() => setActiveSpecies(null)} className={`pill ${activeSpecies === null ? 'pill-active' : 'pill-idle'}`}>{t('filters.all')}</button>
                   {speciesList.map((sp) => (
-                    <button key={sp} type="button" onClick={() => setActiveSpecies(sp)} className={`pill ${activeSpecies === sp ? 'pill-active' : 'pill-idle'}`}>{speciesLabel(sp)}</button>
+                    <button key={sp} type="button" onClick={() => setActiveSpecies(sp)} className={`pill ${activeSpecies === sp ? 'pill-active' : 'pill-idle'}`}>{speciesLabel(sp, locale)}</button>
                   ))}
                 </div>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#8E96A4]">Статус</p>
+                  <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#8E96A4]">{t('filters.status')}</p>
                   <div className="flex flex-wrap gap-2">
                     {STATUS_FILTERS.map((sf) => (
-                      <button key={sf.value} type="button" onClick={() => setStatusFilter(sf.value)} className={`pill ${statusFilter === sf.value ? 'pill-active' : 'pill-idle'}`}>{sf.label}</button>
+                      <button key={sf.value} type="button" onClick={() => setStatusFilter(sf.value)} className={`pill ${statusFilter === sf.value ? 'pill-active' : 'pill-idle'}`}>{t(sf.key)}</button>
                     ))}
                   </div>
                 </div>
                 <div>
-                  <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#8E96A4]">Время публикации</p>
+                  <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#8E96A4]">{t('filters.time')}</p>
                   <div className="flex flex-wrap gap-2">
                     {TIME_FILTERS.map((tf) => (
-                      <button key={tf.value} type="button" onClick={() => setTimeFilter(tf.value)} className={`pill ${timeFilter === tf.value ? 'pill-active' : 'pill-idle'}`}>{tf.label}</button>
+                      <button key={tf.value} type="button" onClick={() => setTimeFilter(tf.value)} className={`pill ${timeFilter === tf.value ? 'pill-active' : 'pill-idle'}`}>{t(tf.key)}</button>
                     ))}
                   </div>
                 </div>
               </div>
               <div>
-                <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#8E96A4]">Специальные приметы</p>
+                <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#8E96A4]">{t('filters.traits')}</p>
                 <div className="relative max-w-md">
                   <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" fill="currentColor"><path d="M15.5 14h-.8l-.3-.3a6.5 6.5 0 1 0-.7.7l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z" /></svg>
-                  <input type="search" className="input pl-10" placeholder="рыжий, ошейник..." value={search} onChange={(e) => setSearch(e.target.value)} />
+                  <input type="search" className="input pl-10" placeholder={t('filters.searchPlaceholder')} value={search} onChange={(e) => setSearch(e.target.value)} />
                 </div>
               </div>
             </div>
             <div className="shrink-0 lg:pl-6">
-              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#8E96A4]">Отображение</p>
+              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#8E96A4]">{t('filters.display')}</p>
               <div className="inline-flex rounded-xl border border-white/10 bg-white/5 p-1">
                 {(['list', 'map'] as FeedMode[]).map((mode) => (
-                  <button key={mode} type="button" onClick={() => setFeedMode(mode)} aria-pressed={feedMode === mode} className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition-all duration-300 ${feedMode === mode ? 'bg-gradient-to-b from-amber-500 to-orange-600 text-white shadow-fox-soft' : 'text-zinc-300 hover:text-white'}`}>{mode === 'list' ? 'Лента' : 'На карте'}</button>
+                  <button key={mode} type="button" onClick={() => setFeedMode(mode)} aria-pressed={feedMode === mode} className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition-all duration-300 ${feedMode === mode ? 'bg-gradient-to-b from-amber-500 to-orange-600 text-white shadow-fox-soft' : 'text-zinc-300 hover:text-white'}`}>{mode === 'list' ? t('filters.feed') : t('filters.map')}</button>
                 ))}
               </div>
             </div>
@@ -230,9 +234,9 @@ export default function Home() {
               <span className="radar-ring absolute inset-0 rounded-full border border-amber-500/50" />
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm7-5v-5a7 7 0 0 0-5.5-6.8V4a1.5 1.5 0 0 0-3 0v1.2A7 7 0 0 0 5 12v5l-2 2v1h18v-1l-2-2z" /></svg>
             </span>
-            <p className="text-sm text-zinc-200">Гуляете с собакой в этом районе? <span className="text-zinc-400">Подключите уведомления.</span></p>
+            <p className="text-sm text-zinc-200">{t('radar.text')} <span className="text-zinc-400">{t('radar.hint')}</span></p>
           </div>
-          <button type="button" onClick={handleRadar} disabled={radarLoading} className="btn-primary shrink-0 px-4 py-2 text-sm">{radarLoading ? 'Подключаем...' : 'Включить радар'}</button>
+          <button type="button" onClick={handleRadar} disabled={radarLoading} className="btn-primary shrink-0 px-4 py-2 text-sm">{radarLoading ? t('radar.enabling') : t('radar.enable')}</button>
         </div>
         {radarMessage && <p className={`mt-2 text-xs ${radarOk ? 'text-green-400' : 'text-red-400'}`}>{radarMessage}</p>}
 
@@ -241,8 +245,8 @@ export default function Home() {
           {feedMode === 'map' ? (
             <div className="fox-map-cursor flex min-h-[320px] items-center justify-center rounded-2xl border border-zinc-800 bg-[#1C212B] p-8 text-center">
               <div>
-                <p className="text-lg font-semibold text-zinc-200">Карта района</p>
-                <p className="mt-1 max-w-md text-sm text-zinc-400">Здесь объявления лягут на карту. Пока переключитесь обратно на «Ленту».</p>
+                <p className="text-lg font-semibold text-zinc-200">{t('feed.mapTitle')}</p>
+                <p className="mt-1 max-w-md text-sm text-zinc-400">{t('feed.mapHint')}</p>
               </div>
             </div>
           ) : loading ? (
@@ -253,8 +257,8 @@ export default function Home() {
             <div className="alert-error">{error}</div>
           ) : visiblePets.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-zinc-800 p-16 text-center">
-              <p className="text-lg font-semibold text-zinc-300">Объявлений не нашлось</p>
-              <p className="mt-1 text-sm text-zinc-500">Попробуйте изменить фильтры.</p>
+              <p className="text-lg font-semibold text-zinc-300">{t('feed.emptyTitle')}</p>
+              <p className="mt-1 text-sm text-zinc-500">{t('feed.emptyHint')}</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
