@@ -409,6 +409,7 @@ async def get_all_pets(
     report_type: str | None = None,
     pet_status: str = Query(default="active", alias="status"),
     moderation_status: str = "approved",
+    time_filter: str | None = Query(default=None, description="hour, day, week, month"),
 ):
     query = "SELECT * FROM lost_pets WHERE 1=1"
     params = []
@@ -425,6 +426,19 @@ async def get_all_pets(
     if report_type:
         params.append(report_type.strip().lower())
         query += f" AND report_type = ${len(params)}"
+
+    # НОВОЕ: Фильтрация по времени
+    if time_filter:
+        if time_filter == "hour":
+            query += " AND created_at >= NOW() - INTERVAL '1 hour'"
+        elif time_filter == "day":
+            query += " AND created_at >= NOW() - INTERVAL '1 day'"
+        elif time_filter == "week":
+            query += " AND created_at >= NOW() - INTERVAL '7 days'"
+        elif time_filter == "month":
+            query += " AND created_at >= NOW() - INTERVAL '1 month'"
+        # "all" просто не добавляет условий
+
     query += " ORDER BY id DESC"
 
     async with database.pool.acquire() as conn:
@@ -446,12 +460,37 @@ async def get_my_pets(current_user: dict = Depends(get_current_user)):
 async def get_active_species():
     async with database.pool.acquire() as conn:
         rows = await conn.fetch("""
-            SELECT DISTINCT LOWER(species) AS species
+            SELECT DISTINCT TRIM(LOWER(species)) AS species
             FROM lost_pets
-            WHERE status = 'active' AND moderation_status = 'approved'
+            WHERE status = 'active' 
+              AND moderation_status = 'approved' 
+              AND species IS NOT NULL 
+              AND species != ''
             ORDER BY species;
         """)
     return [row["species"] for row in rows]
+
+
+@app.get("/api/breeds")
+async def get_active_breeds(species: str | None = None):
+    query = """
+        SELECT DISTINCT TRIM(breed) AS breed 
+        FROM lost_pets 
+        WHERE status = 'active' 
+          AND moderation_status = 'approved' 
+          AND breed IS NOT NULL 
+          AND TRIM(breed) != ''
+    """
+    params = []
+    if species:
+        params.append(species.strip().lower())
+        query += f" AND LOWER(TRIM(species)) = ${len(params)}"
+
+    query += " ORDER BY breed;"
+
+    async with database.pool.acquire() as conn:
+        rows = await conn.fetch(query, *params)
+    return [row["breed"] for row in rows]
 
 
 @app.get("/api/pets/{fur_id}")

@@ -1,0 +1,133 @@
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-[#12151C] text-zinc-100 antialiased;
+  }
+  ::selection {
+    @apply bg-amber-500 text-zinc-950;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-amber-500 to-orange-600
+      px-5 py-2.5 font-semibold text-white shadow-fox-soft transition-all duration-300
+      hover:-translate-y-0.5 hover:shadow-fox hover:brightness-110 active:translate-y-0 active:scale-95
+      disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-700
+      px-5 py-2.5 font-semibold text-zinc-200 transition-all duration-300
+      hover:-translate-y-0.5 hover:border-amber-500 hover:text-amber-400
+      active:translate-y-0 active:scale-95 disabled:pointer-events-none disabled:opacity-50;
+  }
+  .pill {
+    @apply rounded-full border px-4 py-1.5 text-sm font-semibold whitespace-nowrap
+      transition-all duration-300;
+  }
+  .pill-active {
+    @apply border-amber-500 bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-fox-soft;
+  }
+  .pill-idle {
+    @apply border-zinc-700 bg-[#161A23] text-zinc-300 hover:border-amber-500
+      hover:text-amber-400;
+  }
+  .input {
+    @apply w-full rounded-xl border border-zinc-700 bg-[#161A23] px-4 py-2.5 text-zinc-100
+      placeholder-zinc-500 outline-none transition-all duration-300
+      focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-semibold text-zinc-300;
+  }
+  .alert-error {
+    @apply rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300;
+  }
+  .alert-success {
+    @apply rounded-xl border border-green-500/40 bg-green-500/10 px-4 py-3 text-sm text-green-300;
+  }
+}
+
+/* Glassmorphism-панель фильтров */
+.glass {
+  @apply border border-white/10 bg-white/5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur;
+}
+
+/* Пульс радара */
+.radar-ring {
+  animation: radar-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes radar-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  80%,
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+/* Лёгкий 3D-наклон карточек при наведении */
+.tilt-card {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.tilt-card:hover {
+  transform: perspective(900px) rotateX(2deg) rotateY(-2.5deg) translateY(-4px);
+}
+
+/* Уважаем настройку «уменьшить движение» */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-float-3d,
+  .radar-ring {
+    animation: none;
+  }
+  .tilt-card:hover {
+    transform: none;
+  }
+}
+
+/* ЛИСИЙ КУРСОР НАД КАРТОЙ: хвост лисы + fallback crosshair */
+.fox-map-cursor {
+  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><path d='M8 29 C3 21 6 13 13 11 C19 9 24 7 25 3 C27 11 23 16 16 19 C12 21 12 25 14 29 Z' fill='%23f97316' stroke='%2318181b' stroke-width='1.2'/><path d='M8 29 C10 27 11 25 11.5 23 L14 26 Z' fill='%23fafafa'/></svg>")
+    12 28, crosshair;
+}
+.fox-map-cursor .leaflet-container,
+.leaflet-container.fox-map-cursor {
+  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><path d='M8 29 C3 21 6 13 13 11 C19 9 24 7 25 3 C27 11 23 16 16 19 C12 21 12 25 14 29 Z' fill='%23f97316' stroke='%2318181b' stroke-width='1.2'/><path d='M8 29 C10 27 11 25 11.5 23 L14 26 Z' fill='%23fafafa'/></svg>")
+    12 28, crosshair;
+}
+
+/* Тёмная тема Leaflet */
+.leaflet-container {
+  background: #18181b;
+  font-family: inherit;
+}
+.leaflet-control-zoom a {
+  background: #27272a !important;
+  color: #f4f4f5 !important;
+  border-color: #3f3f46 !important;
+}
+.leaflet-control-zoom a:hover {
+  background: #3f3f46 !important;
+}
+.leaflet-control-attribution {
+  background: rgba(24, 24, 27, 0.8) !important;
+  color: #71717a !important;
+}
+.leaflet-control-attribution a {
+  color: #a1a1aa !important;
+}
+
+.leaflet-attribution-flag,
+.leaflet-control-attribution a[href="https://leafletjs.com"] {
+  display: none !important;
+}

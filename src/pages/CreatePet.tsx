@@ -1,0 +1,267 @@
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { MapContainer, Marker, TileLayer, useMapEvents, useMap } from 'react-leaflet';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { useNavigate, useSearchParams } from 'react-router-dom'; // <-- ДОБАВЛЕН useSearchParams
+import { ApiError, api } from '../api';
+import Spinner from '../components/Spinner';
+import { useAuth } from '../auth/AuthContext';
+import { speciesLabel } from '../lib/species';
+
+const DEFAULT_CENTER: [number, number] = [55.751244, 37.618423];
+
+const foxTailIcon = L.divIcon({
+  className: 'fox-marker',
+  html: `<svg width="44" height="56" viewBox="0 0 44 56" xmlns="http://www.w3.org/2000/svg"><path d="M22 54 C10 47 7 34 11 22 C13 15 19 9 27 7 C33 5 38 8 38 14 C38 26 34 40 26 51 Z" fill="#f97316" stroke="#18181b" stroke-width="1.5"/><path d="M22 54 C19 51 17 47 16 43 L23 49 Z" fill="#fafafa"/><circle cx="22" cy="53" r="2.5" fill="#fafafa"/></svg>`,
+  iconSize: [44, 56],
+  iconAnchor: [22, 54],
+});
+
+function MapClickCatcher({ onPick }: { onPick: (lat: number, lng: number) => void }) {
+  useMapEvents({
+    click: (e) => onPick(e.latlng.lat, e.latlng.lng),
+  });
+  return null;
+}
+
+function MapController({ center }: { center: [number, number] }) {
+  const map = useMap();
+  useEffect(() => {
+    map.flyTo(center, 14, { duration: 1.5 });
+  }, [center, map]);
+  return null;
+}
+
+export default function CreatePet() {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  
+  // Читаем параметр из URL. Если ?type=found, то сразу ставим 'found'.
+  const [searchParams] = useSearchParams();
+  const initialType = searchParams.get('type') === 'found' ? 'found' : 'lost';
+
+  const [reportType, setReportType] = useState<'lost' | 'found'>(initialType);
+  const [name, setName] = useState('');
+  const [speciesList, setSpeciesList] = useState<string[]>([]);
+  const [species, setSpecies] = useState('');
+  const [street, setStreet] = useState('');
+  const [comment, setComment] = useState('');
+  const [latitude, setLatitude] = useState('');
+  const [longitude, setLongitude] = useState('');
+  const [contactEmail, setContactEmail] = useState(user?.email ?? '');
+  const [contactPhone, setContactPhone] = useState('');
+  
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+
+  const [sending, setSending] = useState(false);
+  const [geoLoading, setGeoLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [mapCenter, setMapCenter] = useState<[number, number]>(DEFAULT_CENTER);
+
+  useEffect(() => {
+    let cancelled = false;
+    api.getSpecies().then((list) => {
+      if (!cancelled) setSpeciesList(list);
+    }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, []);
+
+  function handlePick(lat: number, lng: number) {
+    setLatitude(lat.toFixed(6));
+    setLongitude(lng.toFixed(6));
+  }
+
+  function handleGetLocation() {
+    if (!navigator.geolocation) {
+      return alert('Геолокация не поддерживается вашим браузером');
+    }
+    setGeoLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        setMapCenter([lat, lng]);
+        handlePick(lat, lng);
+        setGeoLoading(false);
+      },
+      () => {
+        alert('Не удалось определить местоположение. Разрешите доступ в браузере.');
+        setGeoLoading(false);
+      },
+      { timeout: 10000 }
+    );
+  }
+
+  function handlePhotoChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0] ?? null;
+    setPhoto(file);
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    setPhotoPreview(file ? URL.createObjectURL(file) : null);
+  }
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+
+    const lat = Number.parseFloat(latitude);
+    const lng = Number.parseFloat(longitude);
+    
+    if (!species || !street.trim()) {
+      setError('Заполните вид животного и улицу');
+      return;
+    }
+    if (!contactEmail.trim() && !contactPhone.trim()) {
+      setError('Оставьте хотя бы один способ связи (телефон или email)');
+      return;
+    }
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      setError('Кликните по карте, чтобы указать место потери/находки');
+      return;
+    }
+
+    setSending(true);
+    try {
+      await api.createPet({
+        name: name.trim() || undefined,
+        species,
+        street: street.trim(),
+        comment: comment.trim() || undefined,
+        latitude: lat,
+        longitude: lng,
+        contact_email: contactEmail.trim() || undefined,
+        contact_phone: contactPhone.trim() || undefined,
+        photo,
+        report_type: reportType,
+      });
+      navigate('/', { state: { created: true } });
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Не удалось создать объявление');
+      setSending(false);
+    }
+  }
+
+  if (sending) return <Spinner label="Хвост лисы уже указывает на карту..." />;
+
+  return (
+    <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <h1 className="text-3xl font-extrabold text-white">Новое <span className="text-amber-500">объявление</span></h1>
+      <p className="mt-2 text-zinc-400">Заполните форму и кликните по карте: хвост лисы укажет место.</p>
+      {error && <div className="alert-error mt-6">{error}</div>}
+
+      <form onSubmit={handleSubmit} className="mt-6 grid gap-8 lg:grid-cols-2">
+        <div className="space-y-4 rounded-2xl border border-zinc-800 bg-[#1C212B]/80 p-6">
+          
+          {/* ПЕРЕКЛЮЧАТЕЛЬ СТАТУСА */}
+          <div className="mb-2 flex rounded-xl border border-zinc-700 bg-[#161A23] p-1">
+            <button
+              type="button"
+              onClick={() => setReportType('lost')}
+              className={`flex-1 rounded-lg py-2.5 text-sm font-semibold transition-all duration-300 ${
+                reportType === 'lost' 
+                  ? 'bg-rose-500/20 text-rose-300 shadow-sm border border-rose-500/30' 
+                  : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              🚨 Я потерял питомца
+            </button>
+            <button
+              type="button"
+              onClick={() => setReportType('found')}
+              className={`flex-1 rounded-lg py-2.5 text-sm font-semibold transition-all duration-300 ${
+                reportType === 'found' 
+                  ? 'bg-emerald-500/20 text-emerald-300 shadow-sm border border-emerald-500/30' 
+                  : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              🏠 Я нашёл питомца
+            </button>
+          </div>
+
+          <div>
+            <label className="label" htmlFor="pet-name">Кличка (если известна)</label>
+            <input id="pet-name" className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Рыжик" />
+          </div>
+
+          <div>
+            <label className="label" htmlFor="pet-species">Вид *</label>
+            <select id="pet-species" className="input" value={species} onChange={(e) => setSpecies(e.target.value)}>
+              <option value="">Выберите вид</option>
+              {speciesList.map((sp) => <option key={sp} value={sp}>{speciesLabel(sp)}</option>)}
+            </select>
+          </div>
+
+          <div>
+            <label className="label" htmlFor="pet-street">Улица / район *</label>
+            <input id="pet-street" className="input" value={street} onChange={(e) => setStreet(e.target.value)} placeholder="ул. Лесная, возле парка" />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="label" htmlFor="pet-lat">Широта</label>
+              <input id="pet-lat" className="input" type="number" step="any" value={latitude} onChange={(e) => setLatitude(e.target.value)} placeholder="55.751244" />
+            </div>
+            <div>
+              <label className="label" htmlFor="pet-lng">Долгота</label>
+              <input id="pet-lng" className="input" type="number" step="any" value={longitude} onChange={(e) => setLongitude(e.target.value)} placeholder="37.618423" />
+            </div>
+          </div>
+
+          <div>
+            <label className="label" htmlFor="pet-comment">Особые приметы *</label>
+            <textarea id="pet-comment" className="input min-h-[80px] resize-y" value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Ошейник, пятно на лапе, окрас..." required />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="label" htmlFor="pet-phone">Телефон</label>
+              <input id="pet-phone" className="input" type="tel" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} placeholder="+7 900 000-00-00" />
+            </div>
+            <div>
+              <label className="label" htmlFor="pet-email">Email</label>
+              <input id="pet-email" className="input" type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="you@mail.com" />
+            </div>
+          </div>
+
+          <div>
+            <label className="label" htmlFor="pet-photo">Фото питомца</label>
+            <input id="pet-photo" type="file" accept="image/*" onChange={handlePhotoChange} className="block w-full cursor-pointer rounded-xl border border-dashed border-zinc-700 bg-[#161A23] px-4 py-3 text-sm text-zinc-400 transition-all duration-300 file:mr-4 file:rounded-lg file:border-0 file:bg-orange-600 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:border-amber-500 file:hover:bg-amber-500" />
+            {photoPreview && <img src={photoPreview} alt="Предпросмотр" className="mt-3 h-40 w-full rounded-xl border border-zinc-800 object-cover" />}
+          </div>
+
+          <button type="submit" className="btn-primary w-full">Опубликовать</button>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <button
+            type="button"
+            onClick={handleGetLocation}
+            disabled={geoLoading}
+            className="btn-ghost flex items-center justify-center gap-2 self-end px-4 py-2 text-sm"
+          >
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <circle cx="12" cy="12" r="3" />
+              <line x1="12" y1="2" x2="12" y2="6" />
+              <line x1="12" y1="18" x2="12" y2="22" />
+              <line x1="2" y1="12" x2="6" y2="12" />
+              <line x1="18" y1="12" x2="22" y2="12" />
+            </svg>
+            {geoLoading ? 'Определяем...' : 'Моё местоположение'}
+          </button>
+
+          <div className="fox-map-cursor overflow-hidden rounded-2xl border border-zinc-800 flex-1">
+            <MapContainer center={mapCenter} zoom={10} className="h-full min-h-[480px] w-full" scrollWheelZoom>
+              <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+              <MapClickCatcher onPick={handlePick} />
+              <MapController center={mapCenter} />
+              {latitude && longitude && (
+                <Marker position={[Number.parseFloat(latitude), Number.parseFloat(longitude)]} icon={foxTailIcon} />
+              )}
+            </MapContainer>
+          </div>
+        </div>
+      </form>
+    </main>
+  );
+}
