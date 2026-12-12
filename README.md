@@ -21,7 +21,8 @@ frontend/  React + TypeScript + Tailwind (Vite) — SPA
   - `DATABASE_URL` — PostgreSQL (Supabase)
   - `SUPABASE_URL`, `SUPABASE_KEY` — Supabase Storage для фото
   - `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_CLAIMS_SUB` — Web Push
-  - `FRONTEND_URL` — URL фронтенда (для CORS)
+  - `FRONTEND_URL` — URL фронтенда (для CORS). Без этой переменной браузер заблокирует запросы с сайта
+  - `CORS_ORIGINS` — необязательно: список дополнительных доменов через запятую
 
 ### 2. Frontend (Static Site)
 
