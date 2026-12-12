@@ -85,7 +85,18 @@ templates = Jinja2Templates(directory="templates")
 
 CORS_ORIGINS = [
     o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()
-] or ["http://localhost:8000"]
+]
+
+frontend_url = os.getenv("FRONTEND_URL", "").strip().rstrip("/")
+if frontend_url and frontend_url not in CORS_ORIGINS:
+    CORS_ORIGINS.append(frontend_url)
+
+if not CORS_ORIGINS:
+    CORS_ORIGINS = ["http://localhost:8000"]
+
+CORS_ORIGIN_REGEX = os.getenv(
+    "CORS_ORIGIN_REGEX", r"https://[a-z0-9-]+\.onrender\.com"
+).strip()
 
 # --- НОВЫЕ ФУНКЦИИ БЕЗОПАСНОСТИ ДЛЯ SWAGGER ---
 security_bearer = HTTPBearer()
@@ -342,6 +353,7 @@ async def custom_swagger_ui_html(admin: str = Depends(verify_admin_token)):
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
+    allow_origin_regex=CORS_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
