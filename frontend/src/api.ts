@@ -128,7 +128,9 @@ export const api = {
   },
 
   async getUserLocations(): Promise<UserLocation[]> {
-    const data = await request<unknown>('/api/auth/locations');
+    const data = await request<unknown>('/api/auth/locations', {
+      headers: { 'Cache-Control': 'no-cache' },
+    });
     if (Array.isArray(data)) return data as UserLocation[];
     const locations = (data as { locations?: unknown } | null)?.locations;
     return Array.isArray(locations) ? (locations as UserLocation[]) : [];
