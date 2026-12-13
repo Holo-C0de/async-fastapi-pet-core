@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import { reverseGeocodeStreet } from '../lib/geo';
@@ -18,10 +18,21 @@ const pinIcon = L.divIcon({
 
 function MapSetup() {
   const map = useMap();
+  const mapRef = useRef<L.Map | null>(null);
   useEffect(() => {
+    mapRef.current = map;
     map.attributionControl.setPrefix(false);
     return () => {
-      map.remove();
+      try {
+        mapRef.current?.remove();
+      } catch {
+        /* instance already destroyed */
+      }
+      const container = map.getContainer() as (HTMLElement & { _leaflet_id?: number }) | null;
+      if (container) {
+        delete container._leaflet_id;
+      }
+      mapRef.current = null;
     };
   }, [map]);
   return null;
@@ -53,11 +64,12 @@ function pointKey(p: UserLocation): string {
 
 export default function LocationPointsEditor({ points, onChange }: LocationPointsEditorProps) {
   const [labels, setLabels] = useState<Record<string, string>>({});
-  const full = points.length >= MAX_LOCATION_POINTS;
+  const safePoints = Array.isArray(points) ? points : [];
+  const full = safePoints.length >= MAX_LOCATION_POINTS;
 
   useEffect(() => {
     let cancelled = false;
-    points.forEach((p) => {
+    safePoints.forEach((p) => {
       const key = pointKey(p);
       if (labels[key] !== undefined) return;
       void reverseGeocodeStreet(p.latitude, p.longitude).then((street) => {
@@ -71,45 +83,45 @@ export default function LocationPointsEditor({ points, onChange }: LocationPoint
     return () => {
       cancelled = true;
     };
-  }, [points, labels]);
+  }, [safePoints, labels]);
 
   function addPoint(lat: number, lng: number) {
     if (full) return;
-    onChange([...points, { latitude: lat, longitude: lng }]);
+    onChange([...safePoints, { latitude: lat, longitude: lng }]);
   }
 
   return (
     <div className="space-y-3">
       <div className="overflow-hidden rounded-xl border border-zinc-800">
         <MapContainer
-          center={points.length ? [points[0].latitude, points[0].longitude] : DEFAULT_CENTER}
-          zoom={points.length ? 10 : 4}
+          center={safePoints.length ? [safePoints[0].latitude, safePoints[0].longitude] : DEFAULT_CENTER}
+          zoom={safePoints.length ? 10 : 4}
           className="h-[320px] w-full"
           scrollWheelZoom
         >
           <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
           <MapSetup />
           <ClickCatcher onPick={addPoint} disabled={full} />
-          {points.map((p) => (
+          {safePoints.map((p) => (
             <Marker key={pointKey(p)} position={[p.latitude, p.longitude]} icon={pinIcon} />
           ))}
         </MapContainer>
       </div>
 
       <p className="text-sm text-zinc-400">
-        {points.length} / {MAX_LOCATION_POINTS}
+        {safePoints.length} / {MAX_LOCATION_POINTS}
       </p>
 
-      {points.length > 0 && (
+      {safePoints.length > 0 && (
         <div className="space-y-2">
-          {points.map((p, index) => (
+          {safePoints.map((p, index) => (
             <div key={pointKey(p)} className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-[#161A23] px-4 py-2.5">
               <span className="truncate text-sm text-zinc-200">
                 📍 {labels[pointKey(p)] ?? `${p.latitude.toFixed(5)}, ${p.longitude.toFixed(5)}`}
               </span>
               <button
                 type="button"
-                onClick={() => onChange(points.filter((_, i) => i !== index))}
+                onClick={() => onChange(safePoints.filter((_, i) => i !== index))}
                 className="shrink-0 text-sm font-semibold text-red-400 transition-colors hover:text-red-300"
                 aria-label="✕"
               >
