@@ -8,13 +8,29 @@ import { LOCALES, LOCALE_NAMES, type Locale } from '../lib/i18n';
 import { getTheme, setTheme, type Theme } from '../lib/theme';
 import type { UserLocation } from '../types';
 
+const SAVED_LOCATIONS_KEY = 'user_saved_locations';
+
+function normalizeLocationList(list: unknown): UserLocation[] {
+  if (!Array.isArray(list)) return [];
+  return list.map((p) => ({ latitude: Number(p.latitude), longitude: Number(p.longitude) }));
+}
+
+function readSavedLocations(): UserLocation[] {
+  try {
+    const raw = localStorage.getItem(SAVED_LOCATIONS_KEY);
+    return raw ? normalizeLocationList(JSON.parse(raw)) : [];
+  } catch {
+    return [];
+  }
+}
+
 export default function Settings() {
   const { token, user, logout } = useAuth();
   const { t, locale, setLocale } = useI18n();
   const navigate = useNavigate();
 
   const [theme, setThemeState] = useState<Theme>(() => getTheme());
-  const [points, setPoints] = useState<UserLocation[]>([]);
+  const [points, setPoints] = useState<UserLocation[]>(readSavedLocations);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,8 +41,13 @@ export default function Settings() {
     api.getUserLocations()
       .then((res) => {
         if (cancelled) return;
-        const list = Array.isArray(res) ? res : [];
-        setPoints(list.map((p) => ({ latitude: Number(p.latitude), longitude: Number(p.longitude) })));
+        const list = normalizeLocationList(res);
+        setPoints(list);
+        try {
+          localStorage.setItem(SAVED_LOCATIONS_KEY, JSON.stringify(list));
+        } catch {
+          /* storage unavailable */
+        }
       })
       .catch(() => undefined);
     return () => {
@@ -50,6 +71,11 @@ export default function Settings() {
     setError(null);
     try {
       await api.updateUserLocations(points);
+      try {
+        localStorage.setItem(SAVED_LOCATIONS_KEY, JSON.stringify(points));
+      } catch {
+        /* storage unavailable */
+      }
       setSaved(true);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t('common.error'));
