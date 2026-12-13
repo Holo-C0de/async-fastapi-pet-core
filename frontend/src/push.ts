@@ -44,3 +44,16 @@ export async function enablePushNotifications(coords?: PushCoords): Promise<stri
   await api.pushSubscribe(payload);
   return 'push.enabled';
 }
+
+export async function disablePushNotifications(): Promise<void> {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) throw new Error('push.unsupported');
+  const registration = await navigator.serviceWorker.ready;
+  const subscription = await registration.pushManager.getSubscription();
+  if (!subscription) return;
+  await api.pushUnsubscribe(subscription.endpoint);
+  try {
+    await subscription.unsubscribe();
+  } catch {
+    /* browser subscription already gone */
+  }
+}
