@@ -1,14 +1,39 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ApiError, api } from '../api';
 import { useAuth } from '../auth/AuthContext';
 import LocationPointsEditor from '../components/LocationPointsEditor';
 import { useI18n } from '../lib/I18nProvider';
-import { LOCALES, LOCALE_NAMES, type Locale } from '../lib/i18n';
+import { LOCALES, LOCALE_NAMES, type Locale, type TranslationKey } from '../lib/i18n';
+import { enablePushNotifications, type PushCoords } from '../push';
 import { getTheme, setTheme, type Theme } from '../lib/theme';
 import type { UserLocation } from '../types';
 
 const SAVED_LOCATIONS_KEY = 'user_saved_locations';
+const PUSH_ENABLED_KEY = 'push_alerts_enabled';
+const PUSH_SOURCE_KEY = 'push_alert_source';
+const PUSH_POINT_KEY = 'push_alert_point';
+
+function readPushFlag(): boolean {
+  try {
+    return localStorage.getItem(PUSH_ENABLED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function readPushPoint(): UserLocation | null {
+  try {
+    const raw = localStorage.getItem(PUSH_POINT_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw) as UserLocation;
+    const latitude = Number(p?.latitude);
+    const longitude = Number(p?.longitude);
+    return Number.isFinite(latitude) && Number.isFinite(longitude) ? { latitude, longitude } : null;
+  } catch {
+    return null;
+  }
+}
 
 function normalizeLocationList(list: unknown): UserLocation[] {
   if (!Array.isArray(list)) return [];
@@ -31,12 +56,21 @@ export default function Settings() {
   const { token, user, logout } = useAuth();
   const { t, locale, setLocale } = useI18n();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [theme, setThemeState] = useState<Theme>(() => getTheme());
   const [points, setPoints] = useState<UserLocation[]>(readSavedLocations);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pushEnabled, setPushEnabled] = useState(readPushFlag);
+  const [pushSource, setPushSource] = useState<'auto' | 'point'>(() =>
+    localStorage.getItem(PUSH_SOURCE_KEY) === 'point' ? 'point' : 'auto',
+  );
+  const [pushPoint, setPushPoint] = useState<UserLocation | null>(readPushPoint);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushMessage, setPushMessage] = useState<string | null>(null);
+  const [pushOk, setPushOk] = useState(false);
 
   useEffect(() => {
     if (!token) return;
@@ -59,10 +93,77 @@ export default function Settings() {
   }, [token]);
 
   useEffect(() => {
+    if (location.hash !== '#notifications') return;
+    document.getElementById('notifications')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [location.hash]);
+
+  useEffect(() => {
     if (!saved) return;
     const timer = setTimeout(() => setSaved(false), 2000);
     return () => clearTimeout(timer);
   }, [saved]);
+
+  async function activatePush(source: 'auto' | 'point', point: UserLocation | null) {
+    setPushBusy(true);
+    setPushMessage(null);
+    try {
+      let coords: PushCoords | undefined;
+      if (source === 'point') {
+        if (!point) throw new Error('notifications.noPoints');
+        coords = { latitude: point.latitude, longitude: point.longitude };
+      }
+      setPushMessage(t((await enablePushNotifications(coords)) as TranslationKey));
+      setPushOk(true);
+    } catch (err) {
+      setPushEnabled(false);
+      try {
+        localStorage.setItem(PUSH_ENABLED_KEY, '0');
+      } catch {
+        /* storage unavailable */
+      }
+      setPushMessage(t((err instanceof Error ? err.message : 'radar.error') as TranslationKey));
+      setPushOk(false);
+    } finally {
+      setPushBusy(false);
+    }
+  }
+
+  async function handlePushToggle(next: boolean) {
+    setPushEnabled(next);
+    try {
+      localStorage.setItem(PUSH_ENABLED_KEY, next ? '1' : '0');
+    } catch {
+      /* storage unavailable */
+    }
+    if (!next) {
+      setPushMessage(null);
+      return;
+    }
+    await activatePush(pushSource, pushPoint);
+  }
+
+  function handlePushSource(next: 'auto' | 'point') {
+    setPushSource(next);
+    try {
+      localStorage.setItem(PUSH_SOURCE_KEY, next);
+    } catch {
+      /* storage unavailable */
+    }
+    if (pushEnabled) {
+      if (next === 'point' && !pushPoint) return;
+      void activatePush(next, next === 'point' ? pushPoint : null);
+    }
+  }
+
+  function handlePushPointSelect(p: UserLocation) {
+    setPushPoint(p);
+    try {
+      localStorage.setItem(PUSH_POINT_KEY, JSON.stringify(p));
+    } catch {
+      /* storage unavailable */
+    }
+    if (pushEnabled) void activatePush('point', p);
+  }
 
   function switchTheme(next: Theme) {
     setTheme(next);
@@ -112,6 +213,58 @@ export default function Settings() {
             </button>
           ))}
         </div>
+      </section>
+
+      <section id="notifications" className="mt-6 scroll-mt-6 rounded-2xl border border-zinc-800 bg-[#1C212B] p-6">
+        <p className="text-xs font-bold uppercase tracking-wider text-[#8E96A4]">{t('notifications.title')}</p>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={pushEnabled}
+          disabled={pushBusy}
+          onClick={() => void handlePushToggle(!pushEnabled)}
+          className="mt-3 flex w-full items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-[#161A23] px-4 py-3 text-left transition-colors hover:border-zinc-700"
+        >
+          <span className="text-sm text-zinc-200">{t('notifications.toggle')}</span>
+          <span className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${pushEnabled ? 'bg-amber-500' : 'bg-zinc-700'}`}>
+            <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${pushEnabled ? 'left-[22px]' : 'left-0.5'}`} />
+          </span>
+        </button>
+
+        <p className="mt-4 text-xs font-bold uppercase tracking-wider text-[#8E96A4]">{t('notifications.sourceTitle')}</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button type="button" onClick={() => handlePushSource('auto')} className={`pill ${pushSource === 'auto' ? 'pill-active' : 'pill-idle'}`}>
+            {t('notifications.sourceAuto')}
+          </button>
+          <button type="button" onClick={() => handlePushSource('point')} className={`pill ${pushSource === 'point' ? 'pill-active' : 'pill-idle'}`}>
+            {t('notifications.sourcePoints')}
+          </button>
+        </div>
+
+        {pushSource === 'point' && (
+          points.length > 0 ? (
+            <div className="mt-3 space-y-2">
+              {points.map((p) => {
+                const active = pushPoint !== null && pushPoint.latitude === p.latitude && pushPoint.longitude === p.longitude;
+                return (
+                  <button
+                    key={`${p.latitude},${p.longitude}`}
+                    type="button"
+                    onClick={() => handlePushPointSelect(p)}
+                    className={`flex w-full items-center gap-2 rounded-xl border px-4 py-2.5 text-left text-sm transition-colors ${active ? 'border-amber-500/60 bg-amber-500/10 text-amber-300' : 'border-zinc-800 bg-[#161A23] text-zinc-200 hover:border-zinc-700'}`}
+                  >
+                    <span>📍</span>
+                    <span className="truncate">{p.latitude.toFixed(5)}, {p.longitude.toFixed(5)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="mt-2 text-sm text-zinc-400">{t('notifications.noPoints')}</p>
+          )
+        )}
+
+        {pushMessage && <p className={`mt-3 text-xs ${pushOk ? 'text-green-400' : 'text-red-400'}`}>{pushMessage}</p>}
       </section>
 
       {token && (
