@@ -12,7 +12,10 @@ const SAVED_LOCATIONS_KEY = 'user_saved_locations';
 
 function normalizeLocationList(list: unknown): UserLocation[] {
   if (!Array.isArray(list)) return [];
-  return list.map((p) => ({ latitude: Number(p.latitude), longitude: Number(p.longitude) }));
+  return list.map((p) => ({
+    latitude: Number(p.latitude ?? p.lat),
+    longitude: Number(p.longitude ?? p.lng),
+  }));
 }
 
 function readSavedLocations(): UserLocation[] {
