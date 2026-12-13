@@ -134,9 +134,21 @@ async def send_announcement(pet_id: int, latitude: float, longitude: float,
     )
     if web_ready:
         _private_key()
-        subscriptions = select_nearby(
-            await repository.get_active_subscriptions(), latitude, longitude, radius_m
-        )
+        # Кандидаты: основная координата подписки плюс все её точки радара.
+        # Одна подписка подходит, если ХОТЯ БЫ одна точка попала в радиус.
+        base_subscriptions = await repository.get_active_subscriptions()
+        credentials = {row["endpoint"]: row for row in base_subscriptions}
+        candidates = list(base_subscriptions)
+        for row in await repository.get_active_subscription_locations():
+            base = credentials.get(row["endpoint"])
+            if base is None:
+                continue
+            candidates.append({**base, "latitude": row["latitude"], "longitude": row["longitude"]})
+        nearby = select_nearby(candidates, latitude, longitude, radius_m)
+        unique: dict[str, dict] = {}
+        for subscription in nearby:
+            unique.setdefault(subscription["endpoint"], subscription)
+        subscriptions = list(unique.values())
         report["selected"] += len(subscriptions)
         web_report = await send_to_recipients(pet_id, subscriptions, title, body, url, stage)
         for key in ("sent", "skipped", "failed"):

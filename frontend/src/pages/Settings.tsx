@@ -5,14 +5,14 @@ import { useAuth } from '../auth/AuthContext';
 import LocationPointsEditor from '../components/LocationPointsEditor';
 import { useI18n } from '../lib/I18nProvider';
 import { LOCALES, LOCALE_NAMES, type Locale, type TranslationKey } from '../lib/i18n';
-import { disablePushNotifications, enablePushNotifications, type PushCoords } from '../push';
+import { disablePushNotifications, enablePushNotifications } from '../push';
 import { getTheme, setTheme, type Theme } from '../lib/theme';
 import type { UserLocation } from '../types';
 
 const SAVED_LOCATIONS_KEY = 'user_saved_locations';
 const PUSH_ENABLED_KEY = 'push_alerts_enabled';
 const PUSH_SOURCE_KEY = 'push_alert_source';
-const PUSH_POINT_KEY = 'push_alert_point';
+const PUSH_POINTS_KEY = 'push_alert_points';
 
 function readPushFlag(): boolean {
   try {
@@ -22,16 +22,13 @@ function readPushFlag(): boolean {
   }
 }
 
-function readPushPoint(): UserLocation | null {
+function readPushPoints(): UserLocation[] {
   try {
-    const raw = localStorage.getItem(PUSH_POINT_KEY);
-    if (!raw) return null;
-    const p = JSON.parse(raw) as UserLocation;
-    const latitude = Number(p?.latitude);
-    const longitude = Number(p?.longitude);
-    return Number.isFinite(latitude) && Number.isFinite(longitude) ? { latitude, longitude } : null;
+    const raw = localStorage.getItem(PUSH_POINTS_KEY);
+    if (!raw) return [];
+    return normalizeLocationList(JSON.parse(raw));
   } catch {
-    return null;
+    return [];
   }
 }
 
@@ -67,7 +64,7 @@ export default function Settings() {
   const [pushSource, setPushSource] = useState<'auto' | 'point'>(() =>
     localStorage.getItem(PUSH_SOURCE_KEY) === 'point' ? 'point' : 'auto',
   );
-  const [pushPoint, setPushPoint] = useState<UserLocation | null>(readPushPoint);
+  const [pushPoints, setPushPoints] = useState<UserLocation[]>(readPushPoints);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushMessage, setPushMessage] = useState<string | null>(null);
   const [pushOk, setPushOk] = useState(false);
@@ -103,16 +100,20 @@ export default function Settings() {
     return () => clearTimeout(timer);
   }, [saved]);
 
-  async function activatePush(source: 'auto' | 'point', point: UserLocation | null) {
+  async function activatePush(source: 'auto' | 'point', selected: UserLocation[]) {
     setPushBusy(true);
     setPushMessage(null);
     try {
-      let coords: PushCoords | undefined;
       if (source === 'point') {
-        if (!point) throw new Error('notifications.noPoints');
-        coords = { latitude: point.latitude, longitude: point.longitude };
+        if (selected.length === 0) throw new Error('notifications.noPoints');
+        await enablePushNotifications(
+          undefined,
+          selected.map((point) => ({ latitude: point.latitude, longitude: point.longitude })),
+        );
+      } else {
+        await enablePushNotifications();
       }
-      setPushMessage(t((await enablePushNotifications(coords)) as TranslationKey));
+      setPushMessage(t('push.enabled' as TranslationKey));
       setPushOk(true);
     } catch (err) {
       setPushEnabled(false);
@@ -156,7 +157,7 @@ export default function Settings() {
       }
       return;
     }
-    await activatePush(pushSource, pushPoint);
+    await activatePush(pushSource, pushPoints);
   }
 
   function handlePushSource(next: 'auto' | 'point') {
@@ -167,19 +168,45 @@ export default function Settings() {
       /* storage unavailable */
     }
     if (pushEnabled) {
-      if (next === 'point' && !pushPoint) return;
-      void activatePush(next, next === 'point' ? pushPoint : null);
+      if (next === 'point' && pushPoints.length === 0) return;
+      void activatePush(next, pushPoints);
     }
   }
 
-  function handlePushPointSelect(p: UserLocation) {
-    setPushPoint(p);
+  async function handlePushPointToggle(p: UserLocation) {
+    const exists = pushPoints.some((point) => point.latitude === p.latitude && point.longitude === p.longitude);
+    const next = exists
+      ? pushPoints.filter((point) => !(point.latitude === p.latitude && point.longitude === p.longitude))
+      : [...pushPoints, { latitude: p.latitude, longitude: p.longitude }];
+    setPushPoints(next);
     try {
-      localStorage.setItem(PUSH_POINT_KEY, JSON.stringify(p));
+      localStorage.setItem(PUSH_POINTS_KEY, JSON.stringify(next));
     } catch {
       /* storage unavailable */
     }
-    if (pushEnabled) void activatePush('point', p);
+    if (!pushEnabled) return;
+    if (next.length === 0) {
+      setPushBusy(true);
+      setPushMessage(null);
+      try {
+        await disablePushNotifications();
+        setPushEnabled(false);
+        try {
+          localStorage.setItem(PUSH_ENABLED_KEY, '0');
+        } catch {
+          /* storage unavailable */
+        }
+        setPushMessage(t('push.disabled' as TranslationKey));
+        setPushOk(true);
+      } catch (err) {
+        setPushMessage(t((err instanceof Error ? err.message : 'radar.error') as TranslationKey));
+        setPushOk(false);
+      } finally {
+        setPushBusy(false);
+      }
+      return;
+    }
+    await activatePush('point', next);
   }
 
   function switchTheme(next: Theme) {
@@ -262,19 +289,22 @@ export default function Settings() {
           points.length > 0 ? (
             <div className="mt-3 space-y-2">
               {points.map((p) => {
-                const active = pushPoint !== null && pushPoint.latitude === p.latitude && pushPoint.longitude === p.longitude;
+                const active = pushPoints.some((point) => point.latitude === p.latitude && point.longitude === p.longitude);
                 return (
                   <button
                     key={`${p.latitude},${p.longitude}`}
                     type="button"
-                    onClick={() => handlePushPointSelect(p)}
+                    aria-pressed={active}
+                    disabled={pushBusy}
+                    onClick={() => void handlePushPointToggle(p)}
                     className={`flex w-full items-center gap-2 rounded-xl border px-4 py-2.5 text-left text-sm transition-colors ${active ? 'border-amber-500/60 bg-amber-500/10 text-amber-300' : 'border-zinc-800 bg-[#161A23] text-zinc-200 hover:border-zinc-700'}`}
                   >
-                    <span>📍</span>
+                    <span>{active ? '☑' : '☐'}</span>
                     <span className="truncate">{p.latitude.toFixed(5)}, {p.longitude.toFixed(5)}</span>
                   </button>
                 );
               })}
+              <p className="text-xs text-zinc-500">{t('notifications.choosePoint')}</p>
             </div>
           ) : (
             <p className="mt-2 text-sm text-zinc-400">{t('notifications.noPoints')}</p>

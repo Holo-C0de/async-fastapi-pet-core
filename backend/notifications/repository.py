@@ -34,14 +34,47 @@ async def save_subscription(
         )
 
 
-async def unsubscribe(endpoint: str) -> bool:
+async def save_subscription_locations(endpoint: str, locations: list[tuple[float, float]]) -> None:
+    """Полная замена набора точек радара для одной подписки браузера."""
+    async with database.pool.acquire() as connection:
+        async with connection.transaction():
+            await connection.execute(
+                "DELETE FROM push_subscription_locations WHERE endpoint=$1", endpoint
+            )
+            if locations:
+                await connection.executemany(
+                    """INSERT INTO push_subscription_locations (endpoint, latitude, longitude)
+                       VALUES ($1, $2, $3) ON CONFLICT DO NOTHING""",
+                    [(endpoint, latitude, longitude) for latitude, longitude in locations],
+                )
+
+
+async def get_active_subscription_locations() -> list[dict]:
     query = """
-        UPDATE push_subscriptions
-        SET is_active = FALSE, updated_at = NOW()
-        WHERE endpoint = $1 AND is_active = TRUE;
+        SELECT l.endpoint, l.latitude, l.longitude
+        FROM push_subscription_locations l
+        JOIN push_subscriptions s ON s.endpoint = l.endpoint
+        WHERE s.is_active = TRUE;
     """
     async with database.pool.acquire() as connection:
-        result = await connection.execute(query, endpoint)
+        rows = await connection.fetch(query)
+    return [dict(row) for row in rows]
+
+
+async def unsubscribe(endpoint: str) -> bool:
+    async with database.pool.acquire() as connection:
+        async with connection.transaction():
+            result = await connection.execute(
+                """
+                UPDATE push_subscriptions
+                SET is_active = FALSE, updated_at = NOW()
+                WHERE endpoint = $1 AND is_active = TRUE;
+                """,
+                endpoint,
+            )
+            await connection.execute(
+                "DELETE FROM push_subscription_locations WHERE endpoint=$1", endpoint
+            )
     return result != "UPDATE 0"
 
 
