@@ -1,7 +1,6 @@
 import asyncio
 import hashlib
 import hmac
-import json
 import logging
 import os
 
@@ -443,7 +442,7 @@ async def update_user_locations(
     async with database.pool.acquire() as conn:
         await conn.execute(
             "UPDATE fur_users SET locations = $1::jsonb WHERE id = $2;",
-            json.dumps(cleaned),
+            cleaned,
             current_user["id"],
         )
     return {"message": "Места сохранены", "locations": cleaned}

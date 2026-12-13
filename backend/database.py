@@ -1,3 +1,4 @@
+import json
 import logging
 import os
 
@@ -11,6 +12,22 @@ logger = logging.getLogger(__name__)
 load_dotenv()
 pool = None
 DATABASE_URL = os.getenv("DATABASE_URL")
+
+
+async def init_connection(conn: asyncpg.Connection) -> None:
+    """Кодеки: jsonb/json приходят из БД как структуры Python, а не строки."""
+    await conn.set_type_codec(
+        "jsonb",
+        encoder=json.dumps,
+        decoder=json.loads,
+        schema="pg_catalog",
+    )
+    await conn.set_type_codec(
+        "json",
+        encoder=json.dumps,
+        decoder=json.loads,
+        schema="pg_catalog",
+    )
 
 
 async def startup():
@@ -33,7 +50,7 @@ async def startup():
         pool_kwargs["statement_cache_size"] = 0
 
     try:
-        pool = await asyncpg.create_pool(DATABASE_URL, **pool_kwargs)
+        pool = await asyncpg.create_pool(DATABASE_URL, init=init_connection, **pool_kwargs)
         logger.info("Пул соединений с БД открыт")
 
         async with pool.acquire() as conn:
