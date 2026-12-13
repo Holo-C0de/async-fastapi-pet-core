@@ -14,7 +14,7 @@ import CreatePetScreen from './src/screens/CreatePetScreen';
 import FirstAidScreen from './src/screens/FirstAidScreen';
 import LoginScreen from './src/screens/LoginScreen';
 import { api, getStoredUser, getToken } from './src/lib/api';
-import { addNotificationResponseHandler, enablePushNotifications } from './src/lib/push';
+import { addNotificationResponseHandler } from './src/lib/push';
 import { Pet } from './src/types';
 
 type Screen = 'home' | 'login' | 'create' | 'firstaid' | 'detail';
@@ -54,10 +54,16 @@ export default function App() {
     setScreen('home');
   }
 
-  function handleEnablePush() {
-    void enablePushNotifications().then((result) => {
-      Alert.alert(result.ok ? 'Готово' : 'Внимание', result.message);
-    });
+  function openCreate() {
+    void (async () => {
+      const token = await getToken();
+      if (!token) {
+        Alert.alert('Нужен вход', 'Чтобы создать объявление, войдите в аккаунт.');
+        setScreen('login');
+        return;
+      }
+      setScreen('create');
+    })();
   }
 
   return (
@@ -67,22 +73,15 @@ export default function App() {
         <TouchableOpacity onPress={() => setScreen('home')}>
           <Text style={styles.logo}>🐾 Питомец рядом</Text>
         </TouchableOpacity>
-        <View style={styles.headerActions}>
-          {userEmail !== null ? (
-            <>
-              <TouchableOpacity onPress={handleLogout}>
-                <Text style={styles.headerLink}>Выйти</Text>
-              </TouchableOpacity>
-            </>
-          ) : (
-            <TouchableOpacity onPress={() => setScreen('login')}>
-              <Text style={styles.headerLink}>Войти</Text>
-            </TouchableOpacity>
-          )}
-          <TouchableOpacity onPress={handleEnablePush}>
-            <Text style={styles.headerLink}>🔔</Text>
+        {userEmail !== null ? (
+          <TouchableOpacity onPress={handleLogout}>
+            <Text style={styles.headerLink}>Выйти</Text>
           </TouchableOpacity>
-        </View>
+        ) : (
+          <TouchableOpacity onPress={() => setScreen('login')}>
+            <Text style={styles.headerLink}>Войти</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       <View style={styles.body}>
@@ -92,6 +91,8 @@ export default function App() {
               setSelectedPet(pet);
               setScreen('detail');
             }}
+            onOpenCreate={openCreate}
+            onOpenFirstAid={() => setScreen('firstaid')}
           />
         )}
         {screen === 'login' && (
@@ -119,20 +120,7 @@ export default function App() {
               Лента
             </Text>
           </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.createButton}
-            onPress={() => {
-              void (async () => {
-                const token = await getToken();
-                if (!token) {
-                  Alert.alert('Нужен вход', 'Чтобы создать объявление, войдите в аккаунт.');
-                  setScreen('login');
-                  return;
-                }
-                setScreen('create');
-              })();
-            }}
-          >
+          <TouchableOpacity style={styles.createButton} onPress={openCreate}>
             <Text style={styles.createButtonText}>+</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.footerButton} onPress={() => setScreen('firstaid')}>
@@ -153,20 +141,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingBottom: 10,
+    paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#27303f',
+    borderBottomColor: 'rgba(39,48,63,0.6)',
   },
-  logo: { color: '#fafafa', fontSize: 18, fontWeight: '700' },
-  headerActions: { flexDirection: 'row', gap: 16, alignItems: 'center' },
-  headerLink: { color: '#f97316', fontSize: 15 },
+  logo: { color: '#fafafa', fontSize: 18, fontWeight: '800' },
+  headerLink: { color: '#f97316', fontSize: 15, fontWeight: '600' },
   body: { flex: 1 },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
     borderTopWidth: 1,
-    borderTopColor: '#27303f',
+    borderTopColor: 'rgba(39,48,63,0.6)',
     paddingVertical: 10,
     backgroundColor: '#12151c',
   },
