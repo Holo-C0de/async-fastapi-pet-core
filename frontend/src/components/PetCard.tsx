@@ -44,10 +44,7 @@ export default function PetCard({ pet }: PetCardProps) {
       <div className="flex flex-1 flex-col gap-2 p-5">
         <div className="flex items-start justify-between gap-2">
           <button type="button" onClick={() => setDetailsOpen(true)} className="cursor-pointer text-left text-lg font-bold text-white transition-colors duration-300 group-hover:text-amber-400">{pet.name}</button>
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
-            {pet.moderation_status === 'approved' && <span className="rounded-full border border-green-500/40 bg-green-500/15 px-2 py-0.5 text-[10px] font-semibold text-green-400">✓ {t('card.aiVerified')}</span>}
-            <span className="rounded-full bg-zinc-700/40 px-3 py-1 text-xs font-semibold text-zinc-200">{speciesLabel(pet.species, locale)}{pet.breed ? ` \u00b7 ${pet.breed}` : ''}</span>
-          </div>
+          <span className="shrink-0 rounded-full bg-zinc-700/40 px-3 py-1 text-xs font-semibold text-zinc-200">{speciesLabel(pet.species, locale)}{pet.breed ? ` \u00b7 ${pet.breed}` : ''}</span>
         </div>
         <a href={yandexMapsUrl(pet.latitude, pet.longitude, pet.street)} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-sm text-zinc-300 transition-colors duration-300 hover:text-amber-400"><svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-amber-500" fill="currentColor"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" /></svg>{pet.street}</a>
         {pet.comment && <p className="line-clamp-2 text-sm text-zinc-300">{pet.comment}</p>}
@@ -62,6 +59,7 @@ export default function PetCard({ pet }: PetCardProps) {
           <button type="button" onClick={() => setReportOpen(true)} className="btn-ghost px-3 py-2 text-sm" title={t('card.report')}>{t('card.report')}</button>
         </div>
         {showContact && <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm"><p className="font-semibold text-amber-400">{t('card.contacts')}</p><p className="text-zinc-200">{pet.contact_phone ? `${t('card.phone')} ${pet.contact_phone}` : t('card.noPhone')}</p></div>}
+        {pet.moderation_status === 'approved' && <p className="pt-1 text-[10px] font-semibold text-green-400">✓ {t('card.aiVerified')}</p>}
       </div>
       {detailsOpen && <PetDetailsModal pet={pet} onClose={() => setDetailsOpen(false)} />}
       {reportOpen && <ReportModal petId={pet.id} petName={pet.name ?? ''} onClose={() => setReportOpen(false)} />}

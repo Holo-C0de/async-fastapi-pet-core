@@ -301,7 +301,7 @@ export default function Home() {
         <div className="animate-fade-up mt-8 [animation-delay:150ms]">
           {feedMode === 'map' ? (
             hasMapPets ? (
-              <PetsMap pets={visiblePets} />
+              <PetsMap key="home-map" pets={visiblePets} />
             ) : (
               <div className="fox-map-cursor flex min-h-[320px] items-center justify-center rounded-2xl border border-zinc-800 bg-[#1C212B] p-8 text-center">
                 <div>

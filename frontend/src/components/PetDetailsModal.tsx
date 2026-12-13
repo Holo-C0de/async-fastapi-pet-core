@@ -98,9 +98,6 @@ export default function PetDetailsModal({ pet: initialPet, onClose }: PetDetails
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-2xl font-bold text-white">{pet.name}</h3>
             <span className="rounded-full bg-zinc-700/40 px-3 py-1 text-xs font-semibold text-zinc-200">{speciesLabel(pet.species, locale)}{pet.breed ? ` · ${pet.breed}` : ''}</span>
-            {pet.moderation_status === 'approved' && (
-              <span className="rounded-full border border-green-500/40 bg-green-500/15 px-2 py-0.5 text-[10px] font-semibold text-green-400">✓ {t('card.aiVerified')}</span>
-            )}
           </div>
 
           <a href={yandexMapsUrl(pet.latitude, pet.longitude, pet.street)} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-sm text-zinc-300 transition-colors hover:text-amber-400">📍 {pet.street}</a>
@@ -140,6 +137,7 @@ export default function PetDetailsModal({ pet: initialPet, onClose }: PetDetails
             <button type="button" onClick={() => void copyText()} className="btn-ghost px-3 py-2 text-sm" title={t('card.copied')}>{copied ? t('card.copied') : '⧉'}</button>
             <button type="button" onClick={() => setReportOpen(true)} className="btn-ghost px-3 py-2 text-sm">{t('card.report')}</button>
           </div>
+          {pet.moderation_status === 'approved' && <p className="text-[10px] font-semibold text-green-400">✓ {t('card.aiVerified')}</p>}
         </div>
       </div>
 

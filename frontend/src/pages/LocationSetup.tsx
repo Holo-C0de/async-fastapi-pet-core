@@ -37,7 +37,7 @@ export default function LocationSetup() {
       </div>
 
       <section className="mt-8 rounded-2xl border border-zinc-800 bg-[#1C212B] p-6">
-        <LocationPointsEditor points={points} onChange={setPoints} />
+        <LocationPointsEditor key="setup-map" points={points} onChange={setPoints} />
       </section>
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
