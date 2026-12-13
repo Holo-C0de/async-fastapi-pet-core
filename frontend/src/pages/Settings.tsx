@@ -82,7 +82,7 @@ export default function Settings() {
           <p className="text-xs font-bold uppercase tracking-wider text-[#8E96A4]">{t('settings.places')}</p>
           <p className="mt-1 text-sm text-zinc-400">{t('settings.placesHint')}</p>
           <div className="mt-4">
-            <LocationPointsEditor points={points} onChange={setPoints} />
+            <LocationPointsEditor key="settings-map" points={points} onChange={setPoints} />
           </div>
           {error && <div className="alert-error mt-4">{error}</div>}
           <div className="mt-4 flex items-center gap-3">
