@@ -38,6 +38,19 @@ function MapSetup() {
   return null;
 }
 
+function MapFitter({ points }: { points: UserLocation[] }) {
+  const map = useMap();
+  useEffect(() => {
+    if (points.length === 1) {
+      map.setView([points[0].latitude, points[0].longitude], 14);
+    } else if (points.length > 1) {
+      const pts = points.map((p) => [p.latitude, p.longitude] as [number, number]);
+      map.fitBounds(L.latLngBounds(pts).pad(0.25), { maxZoom: 15 });
+    }
+  }, [map, points]);
+  return null;
+}
+
 function ClickCatcher({
   onPick,
   disabled,
@@ -64,7 +77,14 @@ function pointKey(p: UserLocation): string {
 
 export default function LocationPointsEditor({ points, onChange }: LocationPointsEditorProps) {
   const [labels, setLabels] = useState<Record<string, string>>({});
-  const safePoints = Array.isArray(points) ? points : [];
+  const [safePoints, setSafePoints] = useState<UserLocation[]>(() =>
+    Array.isArray(points) ? points : [],
+  );
+
+  useEffect(() => {
+    setSafePoints(Array.isArray(points) ? points : []);
+  }, [points]);
+
   const full = safePoints.length >= MAX_LOCATION_POINTS;
 
   useEffect(() => {
@@ -85,9 +105,14 @@ export default function LocationPointsEditor({ points, onChange }: LocationPoint
     };
   }, [safePoints, labels]);
 
+  function updatePoints(next: UserLocation[]) {
+    setSafePoints(next);
+    onChange(next);
+  }
+
   function addPoint(lat: number, lng: number) {
     if (full) return;
-    onChange([...safePoints, { latitude: lat, longitude: lng }]);
+    updatePoints([...safePoints, { latitude: lat, longitude: lng }]);
   }
 
   return (
@@ -101,6 +126,7 @@ export default function LocationPointsEditor({ points, onChange }: LocationPoint
         >
           <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
           <MapSetup />
+          <MapFitter points={safePoints} />
           <ClickCatcher onPick={addPoint} disabled={full} />
           {safePoints.map((p) => (
             <Marker key={pointKey(p)} position={[p.latitude, p.longitude]} icon={pinIcon} />
@@ -121,7 +147,7 @@ export default function LocationPointsEditor({ points, onChange }: LocationPoint
               </span>
               <button
                 type="button"
-                onClick={() => onChange(safePoints.filter((_, i) => i !== index))}
+                onClick={() => updatePoints(safePoints.filter((_, i) => i !== index))}
                 className="shrink-0 text-sm font-semibold text-red-400 transition-colors hover:text-red-300"
                 aria-label="✕"
               >
