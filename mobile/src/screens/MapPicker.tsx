@@ -20,6 +20,8 @@ const MAP_HTML = (lat: number, lng: number, hasMarker: boolean) => `
   <style>
     html, body, #map { height: 100%; margin: 0; }
     #map { background: #1c212b; }
+    .leaflet-attribution-flag,
+    .leaflet-control-attribution a[href="https://leafletjs.com"] { display: none !important; }
   </style>
 </head>
 <body>
@@ -27,6 +29,7 @@ const MAP_HTML = (lat: number, lng: number, hasMarker: boolean) => `
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     var map = L.map('map').setView([${lat}, ${lng}], 13);
+    map.attributionControl.setPrefix(false);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap'
     }).addTo(map);

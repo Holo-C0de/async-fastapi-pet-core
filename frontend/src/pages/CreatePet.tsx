@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { MapContainer, Marker, TileLayer, useMapEvents, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -30,6 +30,9 @@ function MapController({ center }: { center: [number, number] }) {
   useEffect(() => {
     map.flyTo(center, 14, { duration: 1.5 });
   }, [center, map]);
+  useEffect(() => {
+    map.attributionControl.setPrefix(false);
+  }, [map]);
   return null;
 }
 
@@ -61,6 +64,8 @@ export default function CreatePet() {
   const [streetLoading, setStreetLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mapCenter, setMapCenter] = useState<[number, number]>(DEFAULT_CENTER);
+  const autoStreetRef = useRef<string | null>(null);
+  const geocodeSeqRef = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -73,15 +78,22 @@ export default function CreatePet() {
   function handlePick(lat: number, lng: number) {
     setLatitude(lat.toFixed(6));
     setLongitude(lng.toFixed(6));
-    if (!street.trim()) {
-      setStreetLoading(true);
-      reverseGeocodeStreet(lat, lng)
-        .then((value) => {
-          if (value) setStreet(value);
-        })
-        .catch(() => undefined)
-        .finally(() => setStreetLoading(false));
+    if (street.trim() && street.trim() !== autoStreetRef.current) {
+      return;
     }
+    setStreetLoading(true);
+    const seq = ++geocodeSeqRef.current;
+    reverseGeocodeStreet(lat, lng)
+      .then((value) => {
+        if (value && seq === geocodeSeqRef.current) {
+          autoStreetRef.current = value;
+          setStreet(value);
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (seq === geocodeSeqRef.current) setStreetLoading(false);
+      });
   }
 
   function handleGetLocation() {
