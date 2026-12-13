@@ -8,6 +8,11 @@ export interface User {
   email: string;
 }
 
+export interface UserLocation {
+  latitude: number;
+  longitude: number;
+}
+
 export interface AuthResponse {
   access_token: string;
   token_type: string;
