@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ApiError, api } from '../api';
 import HeroFox from '../components/HeroFox';
 import PetCard from '../components/PetCard';
@@ -7,8 +7,6 @@ import PetsMap from '../components/PetsMap';
 import { useI18n } from '../lib/I18nProvider';
 import { speciesLabel, TIME_FILTERS } from '../lib/species';
 import type { TranslationKey } from '../lib/i18n';
-import { enablePushNotifications, type PushCoords } from '../push';
-import LocationPickerModal from '../components/LocationPickerModal';
 import type { Pet, Stats } from '../types';
 
 type TimeFilterValue = (typeof TIME_FILTERS)[number]['value'];
@@ -50,11 +48,8 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [radarLoading, setRadarLoading] = useState(false);
-  const [radarMessage, setRadarMessage] = useState<string | null>(null);
-  const [radarOk, setRadarOk] = useState(false);
-  const [mapPickerOpen, setMapPickerOpen] = useState(false);
   const [stats, setStats] = useState<Stats | null>(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     let cancelled = false;
@@ -114,39 +109,6 @@ export default function Home() {
     () => visiblePets.some((p) => p.latitude !== null && p.longitude !== null),
     [visiblePets]
   );
-
-  async function handleRadar() {
-    setRadarLoading(true);
-    setRadarMessage(null);
-    try {
-      setRadarMessage(t((await enablePushNotifications()) as TranslationKey));
-      setRadarOk(true);
-    } catch (err) {
-      if (err instanceof Error && err.message === 'push.locationNeeded') {
-        setMapPickerOpen(true);
-        return;
-      }
-      setRadarMessage(t((err instanceof Error ? err.message : 'radar.error') as TranslationKey));
-      setRadarOk(false);
-    } finally {
-      setRadarLoading(false);
-    }
-  }
-
-  async function handleLocationPicked(latitude: number, longitude: number) {
-    setMapPickerOpen(false);
-    setRadarLoading(true);
-    setRadarMessage(null);
-    try {
-      setRadarMessage(t((await enablePushNotifications({ latitude, longitude } as PushCoords)) as TranslationKey));
-      setRadarOk(true);
-    } catch (err) {
-      setRadarMessage(t((err instanceof Error ? err.message : 'radar.error') as TranslationKey));
-      setRadarOk(false);
-    } finally {
-      setRadarLoading(false);
-    }
-  }
 
   return (
     <main>
@@ -291,11 +253,8 @@ export default function Home() {
             </span>
             <p className="text-sm text-zinc-200">{t('radar.text')} <span className="text-zinc-400">{t('radar.hint')}</span></p>
           </div>
-          <button type="button" onClick={handleRadar} disabled={radarLoading} className="btn-primary shrink-0 px-4 py-2 text-sm">{radarLoading ? t('radar.enabling') : t('radar.enable')}</button>
+          <button type="button" onClick={() => navigate('/settings#notifications')} className="btn-primary shrink-0 px-4 py-2 text-sm">{t('radar.enable')}</button>
         </div>
-        {radarMessage && <p className={`mt-2 text-xs ${radarOk ? 'text-green-400' : 'text-red-400'}`}>{radarMessage}</p>}
-
-        {mapPickerOpen && <LocationPickerModal onConfirm={(lat, lng) => void handleLocationPicked(lat, lng)} onClose={() => setMapPickerOpen(false)} />}
 
         {/* ЛЕНТА */}
         <div className="animate-fade-up mt-8 [animation-delay:150ms]">
