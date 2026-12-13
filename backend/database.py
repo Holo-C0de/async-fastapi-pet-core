@@ -61,6 +61,15 @@ class UserAuth(BaseModel):
         return v.strip().lower()
 
 
+class UserLocationPoint(BaseModel):
+    latitude: float
+    longitude: float
+
+
+class UserLocationsUpdate(BaseModel):
+    locations: list[UserLocationPoint] = Field(default_factory=list, max_length=6)
+
+
 class FurUpdate(BaseModel):
     name: str | None = Field(default=None, max_length=100)
     species: str | None = Field(default=None, min_length=2, max_length=50)

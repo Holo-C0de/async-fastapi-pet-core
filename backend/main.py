@@ -1,6 +1,7 @@
 import asyncio
 import hashlib
 import hmac
+import json
 import logging
 import os
 
@@ -34,7 +35,7 @@ from pydantic import WithJsonSchema
 from supabase import Client, create_client
 
 import database
-from database import FurUpdate, ReportCreate, UserAuth
+from database import FurUpdate, ReportCreate, UserAuth, UserLocationsUpdate
 from notifications.router import router as notifications_router
 from notifications.scheduler import (
     run_due_campaigns,
@@ -292,6 +293,10 @@ async def lifespan(app: FastAPI):
         await conn.execute(
             "ALTER TABLE lost_pets ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION;"
         )
+        await conn.execute(
+            "ALTER TABLE fur_users ADD COLUMN IF NOT EXISTS locations JSONB"
+            " NOT NULL DEFAULT '[]';"
+        )
         # ОПТИМИЗАЦИЯ: индексы под частые фильтры списков и автоочистку.
         await conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_lost_pets_status_moderation"
@@ -409,6 +414,39 @@ async def login_user(data: UserAuth):
 @app.get("/api/auth/me")
 async def get_me(current_user: dict = Depends(get_current_user)):
     return current_user
+
+
+@app.get("/api/auth/locations")
+async def get_user_locations(current_user: dict = Depends(get_current_user)):
+    """Частые места пользователя (до 6 точек на карте)."""
+    async with database.pool.acquire() as conn:
+        row = await conn.fetchrow(
+            "SELECT locations FROM fur_users WHERE id = $1;",
+            current_user["id"],
+        )
+    return {"locations": (row["locations"] if row else None) or []}
+
+
+@app.put("/api/auth/locations")
+async def update_user_locations(
+    data: UserLocationsUpdate,
+    current_user: dict = Depends(get_current_user),
+):
+    if len(data.locations) > 6:
+        raise HTTPException(status_code=400, detail="Можно сохранить не более 6 точек")
+
+    cleaned = []
+    for point in data.locations:
+        validate_coordinates(point.latitude, point.longitude)
+        cleaned.append({"latitude": point.latitude, "longitude": point.longitude})
+
+    async with database.pool.acquire() as conn:
+        await conn.execute(
+            "UPDATE fur_users SET locations = $1::jsonb WHERE id = $2;",
+            json.dumps(cleaned),
+            current_user["id"],
+        )
+    return {"message": "Места сохранены", "locations": cleaned}
 
 
 @app.post("/api/auth/logout")

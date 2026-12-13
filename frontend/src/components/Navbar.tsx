@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../lib/I18nProvider';
-import { LOCALES, LOCALE_NAMES, type Locale, type TranslationKey } from '../lib/i18n';
+import { type TranslationKey } from '../lib/i18n';
 import { enablePushNotifications } from '../push';
 import FirstAidModal from './FirstAidModal';
 import FoxLogo from './FoxLogo';
@@ -10,9 +10,8 @@ import FoxLogo from './FoxLogo';
 interface PushState { ok: boolean; text: string }
 
 export default function Navbar() {
-  const { token, user, logout } = useAuth();
-  const { t, locale, setLocale } = useI18n();
-  const navigate = useNavigate();
+  const { token } = useAuth();
+  const { t } = useI18n();
 
   const [pushState, setPushState] = useState<PushState | null>(null);
   const [firstAidOpen, setFirstAidOpen] = useState(false);
@@ -58,21 +57,16 @@ export default function Navbar() {
 
           {token && <button type="button" onClick={handleEnablePush} className="hidden rounded-xl border border-zinc-700 px-3 py-2 text-sm font-semibold text-zinc-300 transition-all duration-300 hover:border-amber-500 hover:text-amber-400 sm:block">{t('nav.notifications')}</button>}
 
-          <select
-            value={locale}
-            onChange={(e) => setLocale(e.target.value as Locale)}
-            aria-label="Language"
-            className="rounded-xl border border-zinc-700 bg-[#1C212B] px-2 py-2 text-xs font-semibold text-zinc-300 outline-none transition-colors duration-300 hover:border-amber-500 focus:border-amber-500"
+          <Link
+            to="/settings"
+            aria-label={t('nav.settings')}
+            title={t('nav.settings')}
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-700 text-zinc-300 transition-all duration-300 hover:border-amber-500 hover:text-amber-400"
           >
-            {LOCALES.map((l) => <option key={l} value={l}>{LOCALE_NAMES[l]}</option>)}
-          </select>
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 .1-1 7.6 7.6 0 0 0-.1-1l2.1-1.6a.5.5 0 0 0 .1-.7l-2-3.4a.5.5 0 0 0-.6-.2l-2.5 1a7.7 7.7 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 0-.5.5l-.4 2.6a7.7 7.7 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.4a.5.5 0 0 0 .1.7L4.5 11a7.6 7.6 0 0 0-.1 1 7.6 7.6 0 0 0 .1 1l-2.1 1.6a.5.5 0 0 0-.1.7l2 3.4c.1.2.4.3.6.2l2.5-1a7.7 7.7 0 0 0 1.7 1l.4 2.6c0 .3.2.5.5.5h4c.3 0 .5-.2.5-.5l.4-2.6a7.7 7.7 0 0 0 1.7-1l2.5 1c.2.1.5 0 .6-.2l2-3.4a.5.5 0 0 0-.1-.7L19.4 13zm-7.4 2.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" /></svg>
+          </Link>
 
-          {token ? (
-            <div className="flex items-center gap-2">
-              <span className="hidden max-w-[160px] truncate text-sm text-zinc-400 md:block">{user?.email}</span>
-              <button type="button" onClick={() => { logout(); navigate('/'); }} className="btn-ghost px-4 py-2 text-sm">{t('nav.logout')}</button>
-            </div>
-          ) : <Link to="/login" className="btn-primary px-4 py-2 text-sm">{t('nav.login')}</Link>}
+          {!token && <Link to="/login" className="btn-primary px-4 py-2 text-sm">{t('nav.login')}</Link>}
         </nav>
       </div>
 

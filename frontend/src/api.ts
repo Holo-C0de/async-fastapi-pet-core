@@ -8,6 +8,7 @@ import type {
   PetUpdatePayload,
   Stats,
   User,
+  UserLocation,
 } from './types';
 
 export const API_BASE = 'https://fur-project-s56k.onrender.com';
@@ -124,6 +125,14 @@ export const api = {
 
   getMe(): Promise<User> {
     return request<User>('/api/auth/me');
+  },
+
+  getUserLocations(): Promise<{ locations: UserLocation[] }> {
+    return request<{ locations: UserLocation[] }>('/api/auth/locations');
+  },
+
+  updateUserLocations(locations: UserLocation[]): Promise<{ message: string; locations: UserLocation[] }> {
+    return jsonRequest<{ message: string; locations: UserLocation[] }>('/api/auth/locations', 'PUT', { locations });
   },
 
   async logout(): Promise<void> {
