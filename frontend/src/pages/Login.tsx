@@ -10,7 +10,7 @@ export default function Login() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault(); setError(null); if (!email.trim() || !password) { setError(t('auth.credsRequired')); return; }
     setLoading(true);
-    try { if (mode === 'login') await login(email.trim(), password); else await register(email.trim(), password); navigate('/'); }
+    try { if (mode === 'login') await login(email.trim(), password); else await register(email.trim(), password); navigate(mode === 'register' ? '/setup' : '/'); }
     catch (err) { setError(err instanceof ApiError ? err.message : t('common.error')); }
     finally { setLoading(false); }
   }
