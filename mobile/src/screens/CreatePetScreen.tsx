@@ -1,0 +1,254 @@
+import { useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+
+import { api } from '../lib/api';
+import MapPicker from './MapPicker';
+
+interface CreatePetScreenProps {
+  onCreated: () => void;
+  onBack: () => void;
+}
+
+const SPECIES_OPTIONS = ['собака', 'кошка', 'птица', 'грызун', 'кролик', 'рептилия', 'другое'];
+
+export default function CreatePetScreen({ onCreated, onBack }: CreatePetScreenProps) {
+  const [reportType, setReportType] = useState<'lost' | 'found'>('lost');
+  const [name, setName] = useState('');
+  const [species, setSpecies] = useState('');
+  const [street, setStreet] = useState('');
+  const [comment, setComment] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
+  const [contactPhone, setContactPhone] = useState('');
+  const [latitude, setLatitude] = useState<number | undefined>(undefined);
+  const [longitude, setLongitude] = useState<number | undefined>(undefined);
+  const [photo, setPhoto] = useState<{ uri: string; name: string; mimeType: string } | null>(null);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function pickPhoto() {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert('Нужно разрешение', 'Разрешите доступ к галерее в настройках.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.8,
+      allowsMultipleSelection: false,
+    });
+    if (!result.canceled && result.assets.length > 0) {
+      const asset = result.assets[0];
+      setPhoto({
+        uri: asset.uri,
+        name: asset.fileName ?? `photo_${Date.now()}.jpg`,
+        mimeType: asset.mimeType ?? 'image/jpeg',
+      });
+    }
+  }
+
+  async function submit() {
+    if (!species) {
+      setError('Выберите вид животного');
+      return;
+    }
+    if (!comment.trim()) {
+      setError('Добавьте описание');
+      return;
+    }
+    if (!contactEmail.trim() && !contactPhone.trim()) {
+      setError('Укажите email или телефон для связи');
+      return;
+    }
+    setSending(true);
+    setError(null);
+    try {
+      await api.createPet({
+        name: name.trim() || undefined,
+        species,
+        street: street.trim() || undefined,
+        comment: comment.trim(),
+        latitude,
+        longitude,
+        report_type: reportType,
+        contact_email: contactEmail.trim() || undefined,
+        contact_phone: contactPhone.trim() || undefined,
+        photo,
+      });
+      onCreated();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Не удалось создать объявление');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <View style={styles.switchRow}>
+        <TouchableOpacity
+          style={[styles.typeButton, reportType === 'lost' && styles.typeButtonActive]}
+          onPress={() => setReportType('lost')}
+        >
+          <Text style={[styles.typeText, reportType === 'lost' && styles.typeTextActive]}>
+            Потерялся
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.typeButton, reportType === 'found' && styles.typeButtonActive]}
+          onPress={() => setReportType('found')}
+        >
+          <Text style={[styles.typeText, reportType === 'found' && styles.typeTextActive]}>
+            Найден
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      <Text style={styles.label}>Кличка (необязательно)</Text>
+      <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Барсик" placeholderTextColor="#71717a" />
+
+      <Text style={styles.label}>Вид животного *</Text>
+      <View style={styles.chipsRow}>
+        {SPECIES_OPTIONS.map((option) => (
+          <TouchableOpacity
+            key={option}
+            style={[styles.chip, species === option && styles.chipActive]}
+            onPress={() => setSpecies(option)}
+          >
+            <Text style={[styles.chipText, species === option && styles.chipTextActive]}>
+              {option}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <Text style={styles.label}>Улица / район</Text>
+      <TextInput style={styles.input} value={street} onChangeText={setStreet} placeholder="определим сами, если оставите пустым" placeholderTextColor="#71717a" />
+
+      <Text style={styles.label}>Место на карте</Text>
+      {latitude !== undefined && longitude !== undefined ? (
+        <Text style={styles.coords}>
+          Выбрано: {latitude.toFixed(5)}, {longitude.toFixed(5)}
+        </Text>
+      ) : (
+        <Text style={styles.coordsHint}>Карта появится после первого выбора точки ниже</Text>
+      )}
+      <MapPicker
+        onPick={(lat, lng) => {
+          setLatitude(lat);
+          setLongitude(lng);
+        }}
+      />
+
+      <Text style={styles.label}>Описание *</Text>
+      <TextInput
+        style={[styles.input, styles.textArea]}
+        value={comment}
+        onChangeText={setComment}
+        multiline
+        placeholder="Приметы, обстоятельства, где видели"
+        placeholderTextColor="#71717a"
+      />
+
+      <Text style={styles.label}>Email для связи</Text>
+      <TextInput style={styles.input} value={contactEmail} onChangeText={setContactEmail} autoCapitalize="none" keyboardType="email-address" placeholder="you@example.com" placeholderTextColor="#71717a" />
+
+      <Text style={styles.label}>Телефон / Telegram</Text>
+      <TextInput style={styles.input} value={contactPhone} onChangeText={setContactPhone} keyboardType="phone-pad" placeholder="+7 ..." placeholderTextColor="#71717a" />
+
+      <Text style={styles.label}>Фото</Text>
+      <View style={styles.photoRow}>
+        {photo !== null && <Image source={{ uri: photo.uri }} style={styles.photoPreview} />}
+        <TouchableOpacity style={styles.photoButton} onPress={pickPhoto}>
+          <Text style={styles.photoButtonText}>{photo === null ? 'Выбрать фото' : 'Заменить фото'}</Text>
+        </TouchableOpacity>
+      </View>
+
+      {error !== null && <Text style={styles.error}>{error}</Text>}
+
+      <TouchableOpacity style={styles.primaryButton} onPress={submit} disabled={sending}>
+        {sending ? (
+          <ActivityIndicator color="#12151c" />
+        ) : (
+          <Text style={styles.primaryButtonText}>Опубликовать</Text>
+        )}
+      </TouchableOpacity>
+
+      <TouchableOpacity onPress={onBack} style={styles.backButton}>
+        <Text style={styles.backText}>← Назад</Text>
+      </TouchableOpacity>
+      <View />
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#12151c' },
+  content: { padding: 16, gap: 8 },
+  switchRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
+  typeButton: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#3f3f46',
+    alignItems: 'center',
+  },
+  typeButtonActive: { backgroundColor: '#f97316', borderColor: '#f97316' },
+  typeText: { color: '#d4d4d8', fontWeight: '600' },
+  typeTextActive: { color: '#12151c', fontWeight: '700' },
+  label: { color: '#a1a1aa', fontSize: 13, marginTop: 8 },
+  input: {
+    backgroundColor: '#1c212b',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    color: '#fafafa',
+    fontSize: 15,
+  },
+  textArea: { minHeight: 90, textAlignVertical: 'top' },
+  chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#3f3f46',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  chipActive: { backgroundColor: '#f97316', borderColor: '#f97316' },
+  chipText: { color: '#d4d4d8', fontSize: 13 },
+  chipTextActive: { color: '#12151c', fontWeight: '700' },
+  coords: { color: '#4ade80', fontSize: 13 },
+  coordsHint: { color: '#71717a', fontSize: 13 },
+  photoRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  photoPreview: { width: 72, height: 72, borderRadius: 12 },
+  photoButton: {
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#3f3f46',
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+  },
+  photoButtonText: { color: '#d4d4d8' },
+  error: { color: '#f87171', marginTop: 8 },
+  primaryButton: {
+    backgroundColor: '#f97316',
+    borderRadius: 12,
+    paddingVertical: 14,
+    alignItems: 'center',
+    marginTop: 16,
+  },
+  primaryButtonText: { color: '#12151c', fontWeight: '700', fontSize: 16 },
+  backButton: { marginTop: 12, alignItems: 'center' },
+  backText: { color: '#a1a1aa' },
+});
