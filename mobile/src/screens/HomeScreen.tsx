@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 
 import PetCard from '../components/PetCard';
+import PetsMap from '../components/PetsMap';
 import { api, PetFilters } from '../lib/api';
 import { enablePushNotifications } from '../lib/push';
 import { Pet } from '../types';
@@ -87,6 +88,11 @@ export default function HomeScreen({ onOpenPet, onOpenCreate, onOpenFirstAid }: 
       [p.name ?? '', p.street ?? '', p.comment ?? ''].some((field) => field.toLowerCase().includes(q)),
     );
   }, [pets, search]);
+
+  const hasMapPets = useMemo(
+    () => visiblePets.some((p) => p.latitude !== null && p.longitude !== null),
+    [visiblePets],
+  );
 
   function handleRadar() {
     void (async () => {
@@ -258,12 +264,16 @@ export default function HomeScreen({ onOpenPet, onOpenCreate, onOpenFirstAid }: 
 
       <View style={styles.feed}>
         {feedMode === 'map' ? (
-          <View style={styles.mapPlaceholder}>
-            <Text style={styles.mapTitle}>Карта района</Text>
-            <Text style={styles.mapHint}>
-              Здесь объявления лягут на карту. Пока переключитесь обратно на «Ленту».
-            </Text>
-          </View>
+          hasMapPets ? (
+            <PetsMap pets={visiblePets} onOpenPet={onOpenPet} />
+          ) : (
+            <View style={styles.mapPlaceholder}>
+              <Text style={styles.mapTitle}>Карта района</Text>
+              <Text style={styles.mapHint}>
+                Здесь объявления лягут на карту. Пока переключитесь обратно на «Ленту».
+              </Text>
+            </View>
+          )
         ) : loading ? (
           <View style={styles.center}>
             <ActivityIndicator color="#f97316" size="large" />
