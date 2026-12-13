@@ -165,7 +165,7 @@ export const api = {
     if (payload.name) form.append('name', payload.name);
     form.append('species', payload.species);
     if (payload.breed) form.append('breed', payload.breed);
-    form.append('street', payload.street);
+    if (payload.street) form.append('street', payload.street);
     if (payload.latitude !== undefined) form.append('latitude', String(payload.latitude));
     if (payload.longitude !== undefined) form.append('longitude', String(payload.longitude));
     form.append('report_type', payload.report_type ?? 'lost');

@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "Питомец рядом",
+    "slug": "pet-nearby",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "petnearby",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#12151C",
+    "splash": {
+      "backgroundColor": "#12151C",
+      "resizeMode": "contain"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "com.holocode.petnearby",
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "POST_NOTIFICATIONS"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#12151C"
+      }
+    },
+    "plugins": [
+      "expo-notifications",
+      [
+        "expo-location",
+        { "locationAlwaysAndWhenInUsePermission": "Приложение использует геолокацию, чтобы присылать уведомления о потерявшихся питомцах рядом." }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": ""
+      }
+    }
+  }
+}

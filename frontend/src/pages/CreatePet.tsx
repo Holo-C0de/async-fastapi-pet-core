@@ -7,6 +7,7 @@ import { ApiError, api } from '../api';
 import Spinner from '../components/Spinner';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../lib/I18nProvider';
+import { reverseGeocodeStreet } from '../lib/geo';
 import { speciesLabel } from '../lib/species';
 
 const DEFAULT_CENTER: [number, number] = [55.751244, 37.618423];
@@ -57,6 +58,7 @@ export default function CreatePet() {
 
   const [sending, setSending] = useState(false);
   const [geoLoading, setGeoLoading] = useState(false);
+  const [streetLoading, setStreetLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mapCenter, setMapCenter] = useState<[number, number]>(DEFAULT_CENTER);
 
@@ -71,6 +73,15 @@ export default function CreatePet() {
   function handlePick(lat: number, lng: number) {
     setLatitude(lat.toFixed(6));
     setLongitude(lng.toFixed(6));
+    if (!street.trim()) {
+      setStreetLoading(true);
+      reverseGeocodeStreet(lat, lng)
+        .then((value) => {
+          if (value) setStreet(value);
+        })
+        .catch(() => undefined)
+        .finally(() => setStreetLoading(false));
+    }
   }
 
   function handleGetLocation() {
@@ -109,8 +120,8 @@ export default function CreatePet() {
     const lat = Number.parseFloat(latitude);
     const lng = Number.parseFloat(longitude);
 
-    if (!species || !street.trim()) {
-      setError(t('create.speciesStreetRequired'));
+    if (!species) {
+      setError(t('create.speciesRequired'));
       return;
     }
     if (!contactEmail.trim() && !contactPhone.trim()) {
@@ -195,6 +206,7 @@ export default function CreatePet() {
           <div>
             <label className="label" htmlFor="pet-street">{t('create.streetLabel')}</label>
             <input id="pet-street" className="input" value={street} onChange={(e) => setStreet(e.target.value)} placeholder={t('create.streetPlaceholder')} />
+            {streetLoading && <p className="mt-1 text-xs text-zinc-400">{t('create.streetDetecting')}</p>}
           </div>
 
           <div className="grid grid-cols-2 gap-4">
