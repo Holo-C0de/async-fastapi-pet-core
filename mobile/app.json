@@ -6,8 +6,10 @@
     "orientation": "portrait",
     "scheme": "petnearby",
     "userInterfaceStyle": "dark",
+    "icon": "./assets/icon.png",
     "backgroundColor": "#12151C",
     "splash": {
+      "image": "./assets/splash-icon.png",
       "backgroundColor": "#12151C",
       "resizeMode": "contain"
     },
@@ -23,6 +25,7 @@
         "POST_NOTIFICATIONS"
       ],
       "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#12151C"
       }
     },
