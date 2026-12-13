@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { useI18n } from '../lib/I18nProvider';
+import { yandexMapsUrl } from '../lib/geo';
 import { formatDateTime, speciesLabel } from '../lib/species';
 import type { Pet } from '../types';
 
@@ -60,7 +61,7 @@ export default function PetsMap({ pets }: PetsMapProps) {
                   <p className="text-xs text-zinc-600">
                     {speciesLabel(pet.species, locale)}{pet.breed ? ` · ${pet.breed}` : ''}
                   </p>
-                  {pet.street && <p className="text-xs font-semibold text-orange-600">{pet.street}</p>}
+                  {pet.street && <a href={yandexMapsUrl(pet.latitude, pet.longitude, pet.street)} target="_blank" rel="noreferrer" className="text-xs font-semibold text-orange-600 underline">{pet.street}</a>}
                   {pet.comment && <p className="text-xs text-zinc-700">{pet.comment}</p>}
                   <p className="text-[11px] text-zinc-500">{formatDateTime(pet.created_at, locale)}</p>
                   <p className="text-xs font-semibold text-zinc-800">

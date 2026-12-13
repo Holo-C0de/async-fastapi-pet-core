@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 
 import { api } from '../lib/api';
+import { yandexMapsUrl } from '../lib/geo';
 import { Pet } from '../types';
 
 interface DetailScreenProps {
@@ -99,10 +100,13 @@ export default function DetailScreen({ pet, onBack }: DetailScreenProps) {
           </View>
 
           {pet.street ? (
-            <View style={styles.streetRow}>
+            <TouchableOpacity
+              style={styles.streetRow}
+              onPress={() => void Linking.openURL(yandexMapsUrl(pet.latitude, pet.longitude, pet.street))}
+            >
               <Text style={styles.pin}>📍</Text>
-              <Text style={styles.street}>{pet.street}</Text>
-            </View>
+              <Text style={[styles.street, styles.streetLink]}>{pet.street}</Text>
+            </TouchableOpacity>
           ) : null}
 
           {pet.comment !== null && <Text style={styles.comment}>{pet.comment}</Text>}
@@ -239,6 +243,7 @@ const styles = StyleSheet.create({
   streetRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pin: { fontSize: 14, color: '#f97316' },
   street: { color: '#d4d4d8', fontSize: 14, flexShrink: 1 },
+  streetLink: { textDecorationLine: 'underline' },
   comment: { color: '#e4e4e7', fontSize: 15, lineHeight: 22 },
   contactBlock: {
     borderRadius: 12,
