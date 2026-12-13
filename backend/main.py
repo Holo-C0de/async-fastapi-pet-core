@@ -3,6 +3,8 @@ import hashlib
 import hmac
 import logging
 import os
+
+import requests
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
@@ -529,12 +531,53 @@ def _upload_photo(file_name: str, file_bytes: bytes, content_type: str | None) -
     return bucket.get_public_url(file_name)
 
 
+async def reverse_geocode_street(latitude: float, longitude: float) -> str:
+    """Подставляет улицу по координатам (Nominatim/OpenStreetMap), если пользователь её не вписал."""
+    def _fetch():
+        try:
+            response = requests.get(
+                "https://nominatim.openstreetmap.org/reverse",
+                params={
+                    "format": "jsonv2",
+                    "lat": latitude,
+                    "lon": longitude,
+                    "zoom": 18,
+                    "accept-language": "ru",
+                },
+                headers={"User-Agent": "pet-nearby/1.0 (pet finder)"},
+                timeout=5,
+            )
+            if response.status_code != 200:
+                return None
+            address = response.json().get("address") or {}
+            road = (
+                address.get("road")
+                or address.get("pedestrian")
+                or address.get("residential")
+                or address.get("neighbourhood")
+                or address.get("suburb")
+                or address.get("hamlet")
+                or address.get("city")
+                or address.get("town")
+                or address.get("village")
+            )
+            house = address.get("house_number")
+            if road and house:
+                return f"{road}, {house}"
+            return road
+        except Exception:
+            return None
+
+    result = await asyncio.to_thread(_fetch)
+    return (result or "")[:100]
+
+
 @app.post("/api/pets", status_code=201)
 async def create_fur(
     name: str | None = Form(default=None, max_length=100),
     species: str = Form(..., min_length=2, max_length=50),
     breed: str | None = Form(default=None, max_length=100),
-    street: str = Form(..., min_length=2, max_length=100),
+    street: str | None = Form(default=None, max_length=100),
     latitude: float | None = Form(default=None),
     longitude: float | None = Form(default=None),
     report_type: str = Form(default="lost", pattern="^(lost|found)$"),
@@ -563,6 +606,10 @@ async def create_fur(
     clean_species = species.strip().lower()
     name_val = name.strip() if name and name.strip() else None
     breed_val = breed.strip() if breed and breed.strip() else None
+    clean_street = street.strip() if street and street.strip() else None
+    if clean_street is None and latitude is not None and longitude is not None:
+        clean_street = await reverse_geocode_street(latitude, longitude)
+    street_val = clean_street or ""
     user_id = current_user["id"]
     has_photo = bool(photo and photo.filename)
 
@@ -606,7 +653,7 @@ async def create_fur(
             name_val,
             clean_species,
             breed_val,
-            street.strip(),
+            street_val,
             latitude,
             longitude,
             report_type,

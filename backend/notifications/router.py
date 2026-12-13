@@ -52,6 +52,22 @@ class UnsubscribeRequest(BaseModel):
     endpoint: str = Field(min_length=1)
 
 
+class ExpoTokenRequest(BaseModel):
+    token: str = Field(min_length=10, max_length=200)
+    latitude: float | None = Field(default=None, ge=-90, le=90, allow_inf_nan=False)
+    longitude: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def check_point(self):
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("Передайте обе координаты")
+        return self
+
+
+class ExpoTokenRemoveRequest(BaseModel):
+    token: str = Field(min_length=10, max_length=200)
+
+
 class LocationRequest(UnsubscribeRequest):
     latitude: float = Field(ge=-90, le=90, allow_inf_nan=False)
     longitude: float = Field(ge=-180, le=180, allow_inf_nan=False)
@@ -111,6 +127,24 @@ async def subscribe(subscription: Subscription, request: Request):
         subscription.longitude,
     )
     return {"message": "Subscription saved"}
+
+
+@router.post("/api/push/expo-tokens", status_code=201)
+async def register_expo_token(request_body: ExpoTokenRequest, request: Request):
+    """Регистрация push-токена мобильного приложения (Expo/Android)."""
+    await repository.save_expo_token(
+        request_body.token,
+        request_body.latitude,
+        request_body.longitude,
+        request.headers.get("user-agent"),
+    )
+    return {"message": "Expo token saved"}
+
+
+@router.post("/api/push/expo-tokens/remove")
+async def remove_expo_token(request_body: ExpoTokenRemoveRequest):
+    removed = await repository.unsubscribe_expo_token(request_body.token)
+    return {"message": "Expo token removed", "removed": removed}
 
 
 @router.post("/api/push/subscriptions/state")

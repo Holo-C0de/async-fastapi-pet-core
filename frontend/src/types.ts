@@ -47,7 +47,7 @@ export interface NewPetPayload {
   name?: string;
   species: string;
   breed?: string;
-  street: string;
+  street?: string;
   latitude?: number;
   longitude?: number;
   report_type?: ReportType;
