@@ -581,7 +581,7 @@ async def create_fur(
     latitude: float | None = Form(default=None),
     longitude: float | None = Form(default=None),
     report_type: str = Form(default="lost", pattern="^(lost|found)$"),
-    comment: str = Form(..., min_length=1, max_length=2000),
+    comment: str = Form(default="", max_length=2000),
     contact_email: str | None = Form(default=None, max_length=100),
     contact_phone: str | None = Form(default=None, max_length=100),
     # ИЗМЕНЕНО: UploadImage вместо UploadFile, чинит выбор файла в Swagger UI.
