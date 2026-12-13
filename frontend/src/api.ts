@@ -106,6 +106,31 @@ function buildQuery(params: Record<string, string | number | undefined>): string
   return qs ? `?${qs}` : '';
 }
 
+function normalizeLocationItems(list: unknown[]): UserLocation[] {
+  return list
+    .map((raw) => {
+      const p = raw as { latitude?: unknown; longitude?: unknown; lat?: unknown; lng?: unknown };
+      return { latitude: Number(p.latitude ?? p.lat), longitude: Number(p.longitude ?? p.lng) };
+    })
+    .filter((p) => Number.isFinite(p.latitude) && Number.isFinite(p.longitude));
+}
+
+function parseLocationsPayload(payload: unknown): UserLocation[] {
+  let data: unknown = payload;
+  if (typeof data === 'string') {
+    try {
+      data = JSON.parse(data);
+    } catch {
+      return [];
+    }
+  }
+  if (Array.isArray(data)) return normalizeLocationItems(data);
+  if (data !== null && typeof data === 'object' && 'locations' in data) {
+    return parseLocationsPayload((data as { locations?: unknown }).locations);
+  }
+  return [];
+}
+
 export const api = {
   getToken(): string | null {
     return getToken();
@@ -131,9 +156,7 @@ export const api = {
     const data = await request<unknown>('/api/auth/locations', {
       headers: { 'Cache-Control': 'no-cache' },
     });
-    if (Array.isArray(data)) return data as UserLocation[];
-    const locations = (data as { locations?: unknown } | null)?.locations;
-    return Array.isArray(locations) ? (locations as UserLocation[]) : [];
+    return parseLocationsPayload(data);
   },
 
   updateUserLocations(locations: UserLocation[]): Promise<{ message: string; locations: UserLocation[] }> {
