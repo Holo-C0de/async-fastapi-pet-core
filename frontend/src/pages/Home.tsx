@@ -7,7 +7,8 @@ import PetsMap from '../components/PetsMap';
 import { useI18n } from '../lib/I18nProvider';
 import { speciesLabel, TIME_FILTERS } from '../lib/species';
 import type { TranslationKey } from '../lib/i18n';
-import { enablePushNotifications } from '../push';
+import { enablePushNotifications, type PushCoords } from '../push';
+import LocationPickerModal from '../components/LocationPickerModal';
 import type { Pet } from '../types';
 
 type TimeFilterValue = (typeof TIME_FILTERS)[number]['value'];
@@ -52,6 +53,7 @@ export default function Home() {
   const [radarLoading, setRadarLoading] = useState(false);
   const [radarMessage, setRadarMessage] = useState<string | null>(null);
   const [radarOk, setRadarOk] = useState(false);
+  const [mapPickerOpen, setMapPickerOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -105,6 +107,25 @@ export default function Home() {
     setRadarMessage(null);
     try {
       setRadarMessage(t((await enablePushNotifications()) as TranslationKey));
+      setRadarOk(true);
+    } catch (err) {
+      if (err instanceof Error && err.message === 'push.locationNeeded') {
+        setMapPickerOpen(true);
+        return;
+      }
+      setRadarMessage(t((err instanceof Error ? err.message : 'radar.error') as TranslationKey));
+      setRadarOk(false);
+    } finally {
+      setRadarLoading(false);
+    }
+  }
+
+  async function handleLocationPicked(latitude: number, longitude: number) {
+    setMapPickerOpen(false);
+    setRadarLoading(true);
+    setRadarMessage(null);
+    try {
+      setRadarMessage(t((await enablePushNotifications({ latitude, longitude } as PushCoords)) as TranslationKey));
       setRadarOk(true);
     } catch (err) {
       setRadarMessage(t((err instanceof Error ? err.message : 'radar.error') as TranslationKey));
@@ -245,6 +266,8 @@ export default function Home() {
           <button type="button" onClick={handleRadar} disabled={radarLoading} className="btn-primary shrink-0 px-4 py-2 text-sm">{radarLoading ? t('radar.enabling') : t('radar.enable')}</button>
         </div>
         {radarMessage && <p className={`mt-2 text-xs ${radarOk ? 'text-green-400' : 'text-red-400'}`}>{radarMessage}</p>}
+
+        {mapPickerOpen && <LocationPickerModal onConfirm={(lat, lng) => void handleLocationPicked(lat, lng)} onClose={() => setMapPickerOpen(false)} />}
 
         {/* ЛЕНТА */}
         <div className="animate-fade-up mt-8 [animation-delay:150ms]">

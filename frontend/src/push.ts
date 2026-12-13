@@ -9,7 +9,26 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
   return output;
 }
 
-export async function enablePushNotifications(): Promise<string> {
+export interface PushCoords {
+  latitude: number;
+  longitude: number;
+}
+
+function getCurrentPosition(): Promise<PushCoords> {
+  return new Promise((resolve, reject) => {
+    if (!('geolocation' in navigator)) {
+      reject(new Error('push.locationNeeded'));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (position) => resolve({ latitude: position.coords.latitude, longitude: position.coords.longitude }),
+      () => reject(new Error('push.locationNeeded')),
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 },
+    );
+  });
+}
+
+export async function enablePushNotifications(coords?: PushCoords): Promise<string> {
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) throw new Error('push.unsupported');
   const { publicKey } = await api.getVapidPublicKey();
   const registration = await navigator.serviceWorker.register('/sw.js');
@@ -18,6 +37,10 @@ export async function enablePushNotifications(): Promise<string> {
   if (permission !== 'granted') throw new Error('push.permissionDenied');
   const existing = await registration.pushManager.getSubscription();
   const subscription = existing ?? (await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(publicKey).buffer as ArrayBuffer }));
-  await api.pushSubscribe(subscription.toJSON());
+  const position = coords ?? (await getCurrentPosition());
+  const payload = subscription.toJSON() as Record<string, unknown>;
+  payload.latitude = position.latitude;
+  payload.longitude = position.longitude;
+  await api.pushSubscribe(payload);
   return 'push.enabled';
 }
