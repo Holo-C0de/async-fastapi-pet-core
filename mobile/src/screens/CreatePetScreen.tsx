@@ -20,12 +20,11 @@ interface CreatePetScreenProps {
   onBack: () => void;
 }
 
-const SPECIES_OPTIONS = ['собака', 'кошка', 'птица', 'грызун', 'кролик', 'рептилия', 'другое'];
-
 export default function CreatePetScreen({ onCreated, onBack }: CreatePetScreenProps) {
   const [reportType, setReportType] = useState<'lost' | 'found'>('lost');
   const [name, setName] = useState('');
   const [species, setSpecies] = useState('');
+  const [breed, setBreed] = useState('');
   const [street, setStreet] = useState('');
   const [comment, setComment] = useState('');
   const [contactEmail, setContactEmail] = useState('');
@@ -58,8 +57,8 @@ export default function CreatePetScreen({ onCreated, onBack }: CreatePetScreenPr
   }
 
   async function submit() {
-    if (!species) {
-      setError('Выберите вид животного');
+    if (!species.trim()) {
+      setError('Напишите вид животного');
       return;
     }
     if (!comment.trim()) {
@@ -75,7 +74,8 @@ export default function CreatePetScreen({ onCreated, onBack }: CreatePetScreenPr
     try {
       await api.createPet({
         name: name.trim() || undefined,
-        species,
+        species: species.trim(),
+        breed: breed.trim() || undefined,
         street: street.trim() || undefined,
         comment: comment.trim(),
         latitude,
@@ -118,19 +118,24 @@ export default function CreatePetScreen({ onCreated, onBack }: CreatePetScreenPr
       <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Барсик" placeholderTextColor="#71717a" />
 
       <Text style={styles.label}>Вид животного *</Text>
-      <View style={styles.chipsRow}>
-        {SPECIES_OPTIONS.map((option) => (
-          <TouchableOpacity
-            key={option}
-            style={[styles.chip, species === option && styles.chipActive]}
-            onPress={() => setSpecies(option)}
-          >
-            <Text style={[styles.chipText, species === option && styles.chipTextActive]}>
-              {option}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      <TextInput
+        style={styles.input}
+        value={species}
+        onChangeText={setSpecies}
+        placeholder="Напишите сами: кошка, ёж, попугай…"
+        placeholderTextColor="#71717a"
+        maxLength={50}
+      />
+
+      <Text style={styles.label}>Порода / подвид (необязательно)</Text>
+      <TextInput
+        style={styles.input}
+        value={breed}
+        onChangeText={setBreed}
+        placeholder="Например: мейн-кун, африканский ёж"
+        placeholderTextColor="#71717a"
+        maxLength={100}
+      />
 
       <Text style={styles.label}>Улица / район</Text>
       <TextInput style={styles.input} value={street} onChangeText={setStreet} placeholder="определим сами, если оставите пустым" placeholderTextColor="#71717a" />
@@ -207,10 +212,19 @@ const styles = StyleSheet.create({
   typeButtonActive: { backgroundColor: '#f97316', borderColor: '#f97316' },
   typeText: { color: '#d4d4d8', fontWeight: '600' },
   typeTextActive: { color: '#12151c', fontWeight: '700' },
-  label: { color: '#a1a1aa', fontSize: 13, marginTop: 8 },
+  label: {
+    color: '#8E96A4',
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    marginTop: 10,
+  },
   input: {
     backgroundColor: '#1c212b',
     borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#3f3f46',
     paddingHorizontal: 14,
     paddingVertical: 10,
     color: '#fafafa',
