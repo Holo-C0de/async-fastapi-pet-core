@@ -255,7 +255,7 @@ export default function CreatePet() {
 
           <div>
             <label className="label" htmlFor="pet-comment">{t('create.traitsLabel')}</label>
-            <textarea id="pet-comment" className="input min-h-[80px] resize-y" value={comment} onChange={(e) => setComment(e.target.value)} placeholder={t('create.traitsPlaceholder')} required />
+            <textarea id="pet-comment" className="input min-h-[80px] resize-y" value={comment} onChange={(e) => setComment(e.target.value)} placeholder={t('create.traitsPlaceholder')} />
           </div>
 
           <div className="grid grid-cols-2 gap-4">

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ApiError, api } from '../api';
 import HeroFox from '../components/HeroFox';
 import PetCard from '../components/PetCard';
+import PetsMap from '../components/PetsMap';
 import { useI18n } from '../lib/I18nProvider';
 import { speciesLabel, TIME_FILTERS } from '../lib/species';
 import type { TranslationKey } from '../lib/i18n';
@@ -93,6 +94,11 @@ export default function Home() {
       )
     );
   }, [pets, search]);
+
+  const hasMapPets = useMemo(
+    () => visiblePets.some((p) => p.latitude !== null && p.longitude !== null),
+    [visiblePets]
+  );
 
   async function handleRadar() {
     setRadarLoading(true);
@@ -243,12 +249,16 @@ export default function Home() {
         {/* ЛЕНТА */}
         <div className="animate-fade-up mt-8 [animation-delay:150ms]">
           {feedMode === 'map' ? (
-            <div className="fox-map-cursor flex min-h-[320px] items-center justify-center rounded-2xl border border-zinc-800 bg-[#1C212B] p-8 text-center">
-              <div>
-                <p className="text-lg font-semibold text-zinc-200">{t('feed.mapTitle')}</p>
-                <p className="mt-1 max-w-md text-sm text-zinc-400">{t('feed.mapHint')}</p>
+            hasMapPets ? (
+              <PetsMap pets={visiblePets} />
+            ) : (
+              <div className="fox-map-cursor flex min-h-[320px] items-center justify-center rounded-2xl border border-zinc-800 bg-[#1C212B] p-8 text-center">
+                <div>
+                  <p className="text-lg font-semibold text-zinc-200">{t('feed.mapTitle')}</p>
+                  <p className="mt-1 max-w-md text-sm text-zinc-400">{t('feed.mapHint')}</p>
+                </div>
               </div>
-            </div>
+            )
           ) : loading ? (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {Array.from({ length: 4 }).map((_, i) => <PetCardSkeleton key={i} />)}
