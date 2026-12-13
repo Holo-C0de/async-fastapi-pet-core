@@ -20,6 +20,9 @@ function MapSetup({ pets }: { pets: Pet[] }) {
   const map = useMap();
   useEffect(() => {
     map.attributionControl.setPrefix(false);
+    return () => {
+      map.remove();
+    };
   }, [map]);
   useEffect(() => {
     const points = pets

@@ -20,6 +20,9 @@ function MapSetup() {
   const map = useMap();
   useEffect(() => {
     map.attributionControl.setPrefix(false);
+    return () => {
+      map.remove();
+    };
   }, [map]);
   return null;
 }
