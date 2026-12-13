@@ -21,9 +21,17 @@ export default function Settings() {
 
   useEffect(() => {
     if (!token) return;
+    let cancelled = false;
     api.getUserLocations()
-      .then((res) => setPoints(Array.isArray(res) ? res : []))
+      .then((res) => {
+        if (cancelled) return;
+        const list = Array.isArray(res) ? res : [];
+        setPoints(list.map((p) => ({ latitude: Number(p.latitude), longitude: Number(p.longitude) })));
+      })
       .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
   }, [token]);
 
   useEffect(() => {

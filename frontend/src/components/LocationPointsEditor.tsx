@@ -42,9 +42,9 @@ function MapFitter({ points }: { points: UserLocation[] }) {
   const map = useMap();
   useEffect(() => {
     if (points.length === 1) {
-      map.setView([points[0].latitude, points[0].longitude], 14);
+      map.setView([Number(points[0].latitude), Number(points[0].longitude)], 14);
     } else if (points.length > 1) {
-      const pts = points.map((p) => [p.latitude, p.longitude] as [number, number]);
+      const pts = points.map((p) => [Number(p.latitude), Number(p.longitude)] as [number, number]);
       map.fitBounds(L.latLngBounds(pts).pad(0.25), { maxZoom: 15 });
     }
   }, [map, points]);
@@ -72,7 +72,12 @@ interface LocationPointsEditorProps {
 }
 
 function pointKey(p: UserLocation): string {
-  return `${p.latitude.toFixed(6)},${p.longitude.toFixed(6)}`;
+  return `${Number(p.latitude).toFixed(6)},${Number(p.longitude).toFixed(6)}`;
+}
+
+function normalizePoints(list: unknown): UserLocation[] {
+  if (!Array.isArray(list)) return [];
+  return list.map((p) => ({ latitude: Number(p.latitude), longitude: Number(p.longitude) }));
 }
 
 export default function LocationPointsEditor({ points, onChange }: LocationPointsEditorProps) {
@@ -82,7 +87,16 @@ export default function LocationPointsEditor({ points, onChange }: LocationPoint
   );
 
   useEffect(() => {
-    setSafePoints(Array.isArray(points) ? points : []);
+    const incoming = normalizePoints(points);
+    setSafePoints((prev) => {
+      if (
+        prev.length === incoming.length &&
+        prev.every((p, i) => p.latitude === incoming[i].latitude && p.longitude === incoming[i].longitude)
+      ) {
+        return prev;
+      }
+      return incoming;
+    });
   }, [points]);
 
   const full = safePoints.length >= MAX_LOCATION_POINTS;
@@ -92,11 +106,11 @@ export default function LocationPointsEditor({ points, onChange }: LocationPoint
     safePoints.forEach((p) => {
       const key = pointKey(p);
       if (labels[key] !== undefined) return;
-      void reverseGeocodeStreet(p.latitude, p.longitude).then((street) => {
+      void reverseGeocodeStreet(Number(p.latitude), Number(p.longitude)).then((street) => {
         if (cancelled) return;
         setLabels((prev) => ({
           ...prev,
-          [key]: street ?? `${p.latitude.toFixed(5)}, ${p.longitude.toFixed(5)}`,
+          [key]: street ?? `${Number(p.latitude).toFixed(5)}, ${Number(p.longitude).toFixed(5)}`,
         }));
       });
     });
@@ -129,7 +143,7 @@ export default function LocationPointsEditor({ points, onChange }: LocationPoint
           <MapFitter points={safePoints} />
           <ClickCatcher onPick={addPoint} disabled={full} />
           {safePoints.map((p) => (
-            <Marker key={pointKey(p)} position={[p.latitude, p.longitude]} icon={pinIcon} />
+            <Marker key={pointKey(p)} position={[Number(p.latitude), Number(p.longitude)]} icon={pinIcon} />
           ))}
         </MapContainer>
       </div>
@@ -143,7 +157,7 @@ export default function LocationPointsEditor({ points, onChange }: LocationPoint
           {safePoints.map((p, index) => (
             <div key={pointKey(p)} className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-[#161A23] px-4 py-2.5">
               <span className="truncate text-sm text-zinc-200">
-                📍 {labels[pointKey(p)] ?? `${p.latitude.toFixed(5)}, ${p.longitude.toFixed(5)}`}
+                📍 {labels[pointKey(p)] ?? `${Number(p.latitude).toFixed(5)}, ${Number(p.longitude).toFixed(5)}`}
               </span>
               <button
                 type="button"
