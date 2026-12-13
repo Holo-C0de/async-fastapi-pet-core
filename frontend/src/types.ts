@@ -73,3 +73,22 @@ export interface MutationResponse {
   message: string;
   data?: Pet;
 }
+
+export interface Stats {
+  found_count: number;
+  active_count: number;
+  active_radars: number;
+}
+
+export interface PetMatch {
+  id: number;
+  name: string | null;
+  species: string;
+  breed: string | null;
+  street: string | null;
+  comment: string | null;
+  photo_url: string | null;
+  report_type: ReportType;
+  published_at: string | null;
+  distance_km: number;
+}

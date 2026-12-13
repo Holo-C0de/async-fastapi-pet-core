@@ -4,7 +4,9 @@ import type {
   NewPetPayload,
   Pet,
   PetFilters,
+  PetMatch,
   PetUpdatePayload,
+  Stats,
   User,
 } from './types';
 
@@ -158,6 +160,14 @@ export const api = {
 
   getPet(id: number): Promise<Pet> {
     return request<Pet>(`/api/pets/${id}`);
+  },
+
+  getStats(): Promise<Stats> {
+    return request<Stats>('/api/stats');
+  },
+
+  getPetMatches(id: number): Promise<PetMatch[]> {
+    return request<PetMatch[]>(`/api/pets/${id}/matches`);
   },
 
   async createPet(payload: NewPetPayload): Promise<Pet> {
