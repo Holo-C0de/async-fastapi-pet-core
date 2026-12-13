@@ -22,7 +22,7 @@ export default function Settings() {
   useEffect(() => {
     if (!token) return;
     api.getUserLocations()
-      .then((res) => setPoints(res.locations))
+      .then((res) => setPoints(Array.isArray(res) ? res : []))
       .catch(() => undefined);
   }, [token]);
 

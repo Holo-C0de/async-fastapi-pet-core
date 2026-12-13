@@ -127,8 +127,11 @@ export const api = {
     return request<User>('/api/auth/me');
   },
 
-  getUserLocations(): Promise<{ locations: UserLocation[] }> {
-    return request<{ locations: UserLocation[] }>('/api/auth/locations');
+  async getUserLocations(): Promise<UserLocation[]> {
+    const data = await request<unknown>('/api/auth/locations');
+    if (Array.isArray(data)) return data as UserLocation[];
+    const locations = (data as { locations?: unknown } | null)?.locations;
+    return Array.isArray(locations) ? (locations as UserLocation[]) : [];
   },
 
   updateUserLocations(locations: UserLocation[]): Promise<{ message: string; locations: UserLocation[] }> {
