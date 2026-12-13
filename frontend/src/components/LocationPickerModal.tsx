@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import { useI18n } from '../lib/I18nProvider';
@@ -15,8 +15,22 @@ const pinIcon = L.divIcon({
 
 function MapSetup() {
   const map = useMap();
+  const mapRef = useRef<L.Map | null>(null);
   useEffect(() => {
+    mapRef.current = map;
     map.attributionControl.setPrefix(false);
+    return () => {
+      try {
+        mapRef.current?.remove();
+      } catch {
+        /* instance already destroyed */
+      }
+      const container = map.getContainer() as (HTMLElement & { _leaflet_id?: number }) | null;
+      if (container) {
+        delete container._leaflet_id;
+      }
+      mapRef.current = null;
+    };
   }, [map]);
   return null;
 }
