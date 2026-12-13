@@ -95,11 +95,18 @@ export default function PetCard({ pet, onOpen }: PetCardProps) {
           <Text style={styles.name} numberOfLines={1}>
             {pet.name ?? 'Без имени'}
           </Text>
-          <View style={styles.speciesPill}>
-            <Text style={styles.speciesText} numberOfLines={1}>
-              {pet.species}
-              {pet.breed ? ` · ${pet.breed}` : ''}
-            </Text>
+          <View style={styles.titleBadges}>
+            {pet.moderation_status === 'approved' && (
+              <View style={styles.aiBadge}>
+                <Text style={styles.aiBadgeText}>✓ Проверено AI</Text>
+              </View>
+            )}
+            <View style={styles.speciesPill}>
+              <Text style={styles.speciesText} numberOfLines={1}>
+                {pet.species}
+                {pet.breed ? ` · ${pet.breed}` : ''}
+              </Text>
+            </View>
           </View>
         </View>
 
@@ -233,6 +240,16 @@ const styles = StyleSheet.create({
   badgeTextFound: { color: '#4ade80' },
   body: { padding: 16, gap: 6 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  titleBadges: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  aiBadge: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(34,197,94,0.4)',
+    backgroundColor: 'rgba(34,197,94,0.15)',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  aiBadgeText: { color: '#4ade80', fontSize: 10, fontWeight: '600' },
   name: { color: '#fafafa', fontSize: 18, fontWeight: '700', flexShrink: 1 },
   speciesPill: {
     backgroundColor: 'rgba(63,63,70,0.4)',
