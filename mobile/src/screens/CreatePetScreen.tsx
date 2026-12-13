@@ -85,10 +85,6 @@ export default function CreatePetScreen({ onCreated, onBack }: CreatePetScreenPr
       setError('Напишите вид животного');
       return;
     }
-    if (!comment.trim()) {
-      setError('Добавьте описание');
-      return;
-    }
     if (!contactEmail.trim() && !contactPhone.trim()) {
       setError('Укажите email или телефон для связи');
       return;
@@ -175,7 +171,7 @@ export default function CreatePetScreen({ onCreated, onBack }: CreatePetScreenPr
       )}
       <MapPicker onPick={handleMapPick} />
 
-      <Text style={styles.label}>Описание *</Text>
+      <Text style={styles.label}>Описание (необязательно)</Text>
       <TextInput
         style={[styles.input, styles.textArea]}
         value={comment}
