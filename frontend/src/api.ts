@@ -247,4 +247,8 @@ export const api = {
   pushSubscribe(subscription: unknown): Promise<unknown> {
     return jsonRequest<unknown>('/api/push/subscriptions', 'POST', subscription);
   },
+
+  pushUnsubscribe(endpoint: string): Promise<{ message: string; disabled: boolean }> {
+    return jsonRequest<{ message: string; disabled: boolean }>('/api/push/subscriptions', 'DELETE', { endpoint });
+  },
 };
