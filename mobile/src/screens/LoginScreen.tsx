@@ -102,11 +102,20 @@ export default function LoginScreen({ onAuthenticated, onBack }: LoginScreenProp
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#12151c', padding: 24, justifyContent: 'center' },
-  title: { color: '#fafafa', fontSize: 28, fontWeight: '700', marginBottom: 24 },
-  label: { color: '#a1a1aa', fontSize: 14, marginBottom: 6 },
+  title: { color: '#fafafa', fontSize: 28, fontWeight: '800', marginBottom: 24 },
+  label: {
+    color: '#8E96A4',
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    marginBottom: 6,
+  },
   input: {
     backgroundColor: '#1c212b',
     borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#3f3f46',
     paddingHorizontal: 14,
     paddingVertical: 12,
     color: '#fafafa',

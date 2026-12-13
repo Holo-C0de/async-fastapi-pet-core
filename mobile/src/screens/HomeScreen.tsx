@@ -1,45 +1,72 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  Image,
+  Linking,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 
+import PetCard from '../components/PetCard';
 import { api, PetFilters } from '../lib/api';
+import { enablePushNotifications } from '../lib/push';
 import { Pet } from '../types';
+
+type StatusFilter = 'all' | 'lost' | 'found';
+type FeedMode = 'list' | 'map';
+
+const TIME_OPTIONS: { value: PetFilters['time_filter']; label: string }[] = [
+  { value: undefined, label: 'За все время' },
+  { value: 'hour', label: 'За час' },
+  { value: 'day', label: 'За сегодня' },
+  { value: 'week', label: 'За неделю' },
+  { value: 'month', label: 'За месяц' },
+];
+
+const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
+  { value: 'all', label: 'Все' },
+  { value: 'lost', label: 'Пропал' },
+  { value: 'found', label: 'Найден' },
+];
 
 interface HomeScreenProps {
   onOpenPet: (pet: Pet) => void;
+  onOpenCreate: () => void;
+  onOpenFirstAid: () => void;
 }
 
-const TIME_OPTIONS: { value: PetFilters['time_filter']; label: string }[] = [
-  { value: undefined, label: 'Всё время' },
-  { value: 'hour', label: 'Час' },
-  { value: 'day', label: 'День' },
-  { value: 'week', label: 'Неделя' },
-  { value: 'month', label: 'Месяц' },
-];
-
-export default function HomeScreen({ onOpenPet }: HomeScreenProps) {
+export default function HomeScreen({ onOpenPet, onOpenCreate, onOpenFirstAid }: HomeScreenProps) {
   const [pets, setPets] = useState<Pet[]>([]);
   const [speciesList, setSpeciesList] = useState<string[]>([]);
-  const [species, setSpecies] = useState<string | null>(null);
+  const [activeSpecies, setActiveSpecies] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [timeFilter, setTimeFilter] = useState<PetFilters['time_filter']>(undefined);
+  const [search, setSearch] = useState('');
+  const [feedMode, setFeedMode] = useState<FeedMode>('list');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [radarLoading, setRadarLoading] = useState(false);
+  const [radarMessage, setRadarMessage] = useState<string | null>(null);
+  const [radarOk, setRadarOk] = useState(false);
+
+  useEffect(() => {
+    void api.getSpecies().then(setSpeciesList);
+  }, []);
+
   const load = useCallback(async () => {
+    setLoading(true);
     setError(null);
     try {
       const data = await api.getPets({
-        species: species ?? undefined,
+        species: activeSpecies ?? undefined,
         time_filter: timeFilter,
+        report_type: statusFilter === 'all' ? undefined : statusFilter,
       });
       setPets(data);
     } catch (err) {
@@ -47,165 +74,397 @@ export default function HomeScreen({ onOpenPet }: HomeScreenProps) {
     } finally {
       setLoading(false);
     }
-  }, [species, timeFilter]);
+  }, [activeSpecies, timeFilter, statusFilter]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  useEffect(() => {
-    void api.getSpecies().then(setSpeciesList);
-  }, []);
-
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator color="#f97316" size="large" />
-      </View>
+  const visiblePets = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return pets;
+    return pets.filter((p) =>
+      [p.name ?? '', p.street ?? '', p.comment ?? ''].some((field) => field.toLowerCase().includes(q)),
     );
+  }, [pets, search]);
+
+  function handleRadar() {
+    void (async () => {
+      setRadarLoading(true);
+      setRadarMessage(null);
+      try {
+        const result = await enablePushNotifications();
+        setRadarMessage(result.message);
+        setRadarOk(result.ok);
+      } catch {
+        setRadarMessage('Ошибка при подключении');
+        setRadarOk(false);
+      } finally {
+        setRadarLoading(false);
+      }
+    })();
   }
 
   return (
-    <View style={styles.container}>
-      <View style={styles.filterSection}>
-        <Text style={styles.filterLabel}>За время</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-          {TIME_OPTIONS.map((option) => (
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor="#f97316" />}
+    >
+      <View style={styles.hero}>
+        <View style={styles.heroBadge}>
+          <View style={styles.pulseDot}>
+            <View style={styles.pulseDotInner} />
+          </View>
+          <Text style={styles.heroBadgeText}>Быстрый поиск и спасение питомцев</Text>
+        </View>
+
+        <Text style={styles.heroTitle}>
+          Потерялся питомец?{'\n'}
+          <Text style={styles.heroTitleAccent}>Мы поможем найти.</Text>
+        </Text>
+
+        <Text style={styles.heroSubtitle}>
+          Народные объявления и гео-оповещения для поиска любых животных — от кошек и собак до
+          экзотических лис. Экспертные инструкции по безопасной поимке и первой помощи.
+        </Text>
+
+        <View style={styles.heroButtons}>
+          <TouchableOpacity style={styles.btnPrimary} onPress={onOpenCreate}>
+            <Text style={styles.btnPrimaryText}>🚨 Пропал питомец</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.btnGhost} onPress={onOpenFirstAid}>
+            <Text style={styles.btnGhostText}>🏠 Я нашёл питомца</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.btnDanger} onPress={onOpenFirstAid}>
+            <Text style={styles.btnDangerText}>➕ Первая помощь животному</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.btnGhost}
+            onPress={() => void Linking.openURL('https://yandex.ru/maps/?text=ветклиника рядом')}
+          >
+            <Text style={styles.btnGhostText}>📍 Карта ветклиник</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      <View style={styles.filterCard}>
+        <View>
+          <Text style={styles.filterLabel}>ВИД ЖИВОТНОГО</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pillRow}>
             <TouchableOpacity
-              key={option.label}
-              style={[styles.chip, timeFilter === option.value && styles.chipActive]}
-              onPress={() => setTimeFilter(option.value)}
+              style={[styles.pill, activeSpecies === null && styles.pillActive]}
+              onPress={() => setActiveSpecies(null)}
             >
-              <Text style={[styles.chipText, timeFilter === option.value && styles.chipTextActive]}>
-                {option.label}
-              </Text>
+              <Text style={[styles.pillText, activeSpecies === null && styles.pillTextActive]}>Все</Text>
             </TouchableOpacity>
-          ))}
-        </ScrollView>
-        {speciesList.length > 0 && (
-          <>
-            <Text style={styles.filterLabel}>Вид животного</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+            {speciesList.map((sp) => (
               <TouchableOpacity
-                style={[styles.chip, species === null && styles.chipActive]}
-                onPress={() => setSpecies(null)}
+                key={sp}
+                style={[styles.pill, activeSpecies === sp && styles.pillActive]}
+                onPress={() => setActiveSpecies(sp)}
               >
-                <Text style={[styles.chipText, species === null && styles.chipTextActive]}>Все</Text>
+                <Text style={[styles.pillText, activeSpecies === sp && styles.pillTextActive]}>{sp}</Text>
               </TouchableOpacity>
-              {speciesList.map((sp) => (
+            ))}
+          </ScrollView>
+        </View>
+
+        <View style={styles.filterGrid}>
+          <View>
+            <Text style={styles.filterLabel}>СТАТУС</Text>
+            <View style={styles.pillRow}>
+              {STATUS_OPTIONS.map((sf) => (
                 <TouchableOpacity
-                  key={sp}
-                  style={[styles.chip, species === sp && styles.chipActive]}
-                  onPress={() => setSpecies(species === sp ? null : sp)}
+                  key={sf.value}
+                  style={[styles.pill, statusFilter === sf.value && styles.pillActive]}
+                  onPress={() => setStatusFilter(sf.value)}
                 >
-                  <Text style={[styles.chipText, species === sp && styles.chipTextActive]}>{sp}</Text>
+                  <Text style={[styles.pillText, statusFilter === sf.value && styles.pillTextActive]}>
+                    {sf.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+          <View>
+            <Text style={styles.filterLabel}>ВРЕМЯ ПУБЛИКАЦИИ</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pillRow}>
+              {TIME_OPTIONS.map((tf) => (
+                <TouchableOpacity
+                  key={tf.label}
+                  style={[styles.pill, timeFilter === tf.value && styles.pillActive]}
+                  onPress={() => setTimeFilter(tf.value)}
+                >
+                  <Text style={[styles.pillText, timeFilter === tf.value && styles.pillTextActive]}>
+                    {tf.label}
+                  </Text>
                 </TouchableOpacity>
               ))}
             </ScrollView>
-          </>
-        )}
+          </View>
+        </View>
+
+        <View>
+          <Text style={styles.filterLabel}>СПЕЦИАЛЬНЫЕ ПРИМЕТЫ</Text>
+          <TextInput
+            style={styles.searchInput}
+            value={search}
+            onChangeText={setSearch}
+            placeholder="рыжий, ошейник..."
+            placeholderTextColor="#71717a"
+          />
+        </View>
+
+        <View>
+          <Text style={styles.filterLabel}>ОТОБРАЖЕНИЕ</Text>
+          <View style={styles.modeToggle}>
+            {(['list', 'map'] as FeedMode[]).map((mode) => (
+              <TouchableOpacity
+                key={mode}
+                style={[styles.modeButton, feedMode === mode && styles.modeButtonActive]}
+                onPress={() => setFeedMode(mode)}
+              >
+                <Text style={[styles.modeButtonText, feedMode === mode && styles.modeButtonTextActive]}>
+                  {mode === 'list' ? 'Лента' : 'На карте'}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
       </View>
 
-      {error !== null && (
-        <View style={styles.errorBox}>
-          <Text style={styles.errorText}>{error}</Text>
+      <View style={styles.radarCard}>
+        <View style={styles.radarIconWrap}>
+          <View style={styles.radarRing} />
+          <Text style={styles.radarIcon}>🔔</Text>
         </View>
+        <Text style={styles.radarText}>
+          Гуляетесь с собакой в этом районе? <Text style={styles.radarHint}>Подключите уведомления.</Text>
+        </Text>
+        <TouchableOpacity
+          style={styles.btnPrimarySmall}
+          onPress={handleRadar}
+          disabled={radarLoading}
+        >
+          <Text style={styles.btnPrimarySmallText}>{radarLoading ? 'Подключаем...' : 'Включить радар'}</Text>
+        </TouchableOpacity>
+      </View>
+      {radarMessage !== null && (
+        <Text style={[styles.radarMessage, radarOk ? styles.radarOk : styles.radarFail]}>
+          {radarMessage}
+        </Text>
       )}
-      <FlatList
-        data={pets}
-        keyExtractor={(item) => String(item.id)}
-        contentContainerStyle={styles.list}
-        refreshControl={<RefreshControl refreshing={!loading} onRefresh={load} tintColor="#f97316" />}
-        ListEmptyComponent={
-          <Text style={styles.empty}>
-            Ничего не найдено. Измените фильтры или создайте объявление кнопкой «+».
-          </Text>
-        }
-        renderItem={({ item }) => (
-          <TouchableOpacity style={styles.card} onPress={() => onOpenPet(item)}>
-            {item.photo_url ? (
-              <Image source={{ uri: item.photo_url }} style={styles.photo} />
-            ) : (
-              <View style={[styles.photo, styles.photoPlaceholder]}>
-                <Text style={styles.photoPlaceholderText}>🐾</Text>
-              </View>
-            )}
-            <View style={styles.cardBody}>
-              <View style={styles.cardHeader}>
-                <Text style={styles.petName} numberOfLines={1}>
-                  {item.name ?? 'Без имени'}
-                </Text>
-                <Text style={item.report_type === 'found' ? styles.badgeFound : styles.badgeLost}>
-                  {item.report_type === 'found' ? 'Найден' : 'Потерялся'}
-                </Text>
-              </View>
-              <Text style={styles.species}>
-                {item.species}
-                {item.breed ? ` · ${item.breed}` : ''}
-              </Text>
-              <Text style={styles.street} numberOfLines={2}>
-                {item.street}
-              </Text>
-            </View>
-          </TouchableOpacity>
+
+      <View style={styles.feed}>
+        {feedMode === 'map' ? (
+          <View style={styles.mapPlaceholder}>
+            <Text style={styles.mapTitle}>Карта района</Text>
+            <Text style={styles.mapHint}>
+              Здесь объявления лягут на карту. Пока переключитесь обратно на «Ленту».
+            </Text>
+          </View>
+        ) : loading ? (
+          <View style={styles.center}>
+            <ActivityIndicator color="#f97316" size="large" />
+          </View>
+        ) : error !== null ? (
+          <View style={styles.alertError}>
+            <Text style={styles.alertErrorText}>{error}</Text>
+          </View>
+        ) : visiblePets.length === 0 ? (
+          <View style={styles.emptyBox}>
+            <Text style={styles.emptyTitle}>Объявлений не нашлось</Text>
+            <Text style={styles.emptyHint}>Попробуйте изменить фильтры.</Text>
+          </View>
+        ) : (
+          <FlatList
+            data={visiblePets}
+            keyExtractor={(item) => String(item.id)}
+            scrollEnabled={false}
+            contentContainerStyle={styles.list}
+            renderItem={({ item }) => <PetCard pet={item} onOpen={onOpenPet} />}
+          />
         )}
-      />
-    </View>
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#12151c' },
-  center: { flex: 1, backgroundColor: '#12151c', alignItems: 'center', justifyContent: 'center' },
-  filterSection: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 4, gap: 2 },
-  filterLabel: { color: '#71717a', fontSize: 12 },
-  chipRow: { flexDirection: 'row', gap: 8, paddingVertical: 6 },
-  chip: {
+  content: { padding: 16, paddingBottom: 32, gap: 16 },
+
+  hero: {
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(39,48,63,0.6)',
+    backgroundColor: '#1c212b',
+    padding: 20,
+    gap: 12,
+  },
+  heroBadge: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(245,158,11,0.3)',
+    backgroundColor: 'rgba(245,158,11,0.1)',
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 4,
+  },
+  pulseDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(251,191,36,0.4)' },
+  pulseDotInner: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#f59e0b' },
+  heroBadgeText: { color: '#fcd34d', fontSize: 12, fontWeight: '600' },
+  heroTitle: { color: '#ffffff', fontSize: 28, fontWeight: '800', lineHeight: 34 },
+  heroTitleAccent: { color: '#fb923c' },
+  heroSubtitle: { color: '#d4d4d8', fontSize: 15, lineHeight: 22 },
+  heroButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 4 },
+  btnPrimary: {
+    borderRadius: 12,
+    backgroundColor: '#f97316',
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+  },
+  btnPrimaryText: { color: '#12151c', fontWeight: '700', fontSize: 15 },
+  btnGhost: {
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#3f3f46',
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+  },
+  btnGhostText: { color: '#e4e4e7', fontWeight: '600', fontSize: 15 },
+  btnDanger: {
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(244,63,94,0.4)',
+    backgroundColor: 'rgba(244,63,94,0.1)',
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+  },
+  btnDangerText: { color: '#fda4af', fontWeight: '600', fontSize: 15 },
+
+  filterCard: {
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: 'rgba(255,255,255,0.04)',
+    padding: 16,
+    gap: 16,
+  },
+  filterGrid: { gap: 16 },
+  filterLabel: { color: '#8E96A4', fontSize: 11, fontWeight: '700', letterSpacing: 1, marginBottom: 8 },
+  pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  pill: {
     borderRadius: 999,
     borderWidth: 1,
     borderColor: '#3f3f46',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
   },
-  chipActive: { backgroundColor: '#f97316', borderColor: '#f97316' },
-  chipText: { color: '#d4d4d8', fontSize: 13 },
-  chipTextActive: { color: '#12151c', fontWeight: '700' },
-  list: { padding: 16, paddingTop: 6, gap: 12 },
-  errorBox: { margin: 16, padding: 12, borderRadius: 12, backgroundColor: '#7f1d1d' },
-  errorText: { color: '#fecaca' },
-  empty: { color: '#a1a1aa', textAlign: 'center', marginTop: 48, paddingHorizontal: 24 },
-  card: {
+  pillActive: { backgroundColor: '#f97316', borderColor: '#f97316' },
+  pillText: { color: '#d4d4d8', fontSize: 13 },
+  pillTextActive: { color: '#12151c', fontWeight: '700' },
+  searchInput: {
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#3f3f46',
+    backgroundColor: '#12151c',
+    color: '#fafafa',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 15,
+  },
+  modeToggle: {
     flexDirection: 'row',
-    backgroundColor: '#1c212b',
+    alignSelf: 'flex-start',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    padding: 4,
+  },
+  modeButton: { borderRadius: 9, paddingHorizontal: 16, paddingVertical: 7 },
+  modeButtonActive: {
+    backgroundColor: '#f97316',
+  },
+  modeButtonText: { color: '#d4d4d8', fontSize: 14, fontWeight: '600' },
+  modeButtonTextActive: { color: '#ffffff' },
+
+  radarCard: {
     borderRadius: 16,
-    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: '#27303f',
+    backgroundColor: '#1c212b',
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
-  photo: { width: 110, height: 110 },
-  photoPlaceholder: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#27303f' },
-  photoPlaceholderText: { fontSize: 36 },
-  cardBody: { flex: 1, padding: 12, gap: 4 },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  petName: { color: '#fafafa', fontSize: 17, fontWeight: '700', flexShrink: 1 },
-  badgeLost: {
-    color: '#fbbf24',
-    fontSize: 11,
-    fontWeight: '700',
-    backgroundColor: 'rgba(245,158,11,0.15)',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 999,
-    overflow: 'hidden',
+  radarIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(245,158,11,0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  badgeFound: {
-    color: '#4ade80',
-    fontSize: 11,
-    fontWeight: '700',
-    backgroundColor: 'rgba(74,222,128,0.15)',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 999,
-    overflow: 'hidden',
+  radarRing: {
+    position: 'absolute',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: 'rgba(245,158,11,0.5)',
   },
-  species: { color: '#d4d4d8', fontSize: 13 },
-  street: { color: '#a1a1aa', fontSize: 13 },
+  radarIcon: { fontSize: 18 },
+  radarText: { flex: 1, color: '#e4e4e7', fontSize: 13, lineHeight: 19 },
+  radarHint: { color: '#a1a1aa' },
+  btnPrimarySmall: {
+    borderRadius: 12,
+    backgroundColor: '#f97316',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  btnPrimarySmallText: { color: '#12151c', fontWeight: '700', fontSize: 14 },
+  radarMessage: { marginTop: -8, fontSize: 12 },
+  radarOk: { color: '#4ade80' },
+  radarFail: { color: '#f87171' },
+
+  feed: { gap: 12 },
+  list: { gap: 14 },
+  center: { paddingVertical: 40, alignItems: 'center' },
+  mapPlaceholder: {
+    minHeight: 280,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#27303f',
+    backgroundColor: '#1c212b',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 32,
+  },
+  mapTitle: { color: '#e4e4e7', fontSize: 17, fontWeight: '600' },
+  mapHint: { color: '#a1a1aa', fontSize: 13, textAlign: 'center', marginTop: 6, maxWidth: 320 },
+  alertError: {
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(239,68,68,0.4)',
+    backgroundColor: 'rgba(239,68,68,0.12)',
+    padding: 14,
+  },
+  alertErrorText: { color: '#f87171', fontSize: 14 },
+  emptyBox: {
+    borderRadius: 16,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: '#27303f',
+    paddingVertical: 56,
+    alignItems: 'center',
+  },
+  emptyTitle: { color: '#d4d4d8', fontSize: 17, fontWeight: '600' },
+  emptyHint: { color: '#a1a1aa', fontSize: 14, marginTop: 6 },
 });
