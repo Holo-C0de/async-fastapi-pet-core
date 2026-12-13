@@ -55,5 +55,15 @@ CREATE TABLE IF NOT EXISTS push_campaigns (
 -- Поле из PR #12. Без результата модерации рассылка запрещена.
 -- Существующие объявления не одобряем автоматически.
 ALTER TABLE lost_pets ADD COLUMN IF NOT EXISTS moderation_status TEXT;
+
+-- Радар по нескольким точкам: одна подписка браузера следит за всеми частыми местами.
+CREATE TABLE IF NOT EXISTS push_subscription_locations (
+    id BIGSERIAL PRIMARY KEY,
+    endpoint TEXT NOT NULL REFERENCES push_subscriptions(endpoint) ON DELETE CASCADE,
+    latitude DOUBLE PRECISION NOT NULL CHECK (latitude BETWEEN -90 AND 90),
+    longitude DOUBLE PRECISION NOT NULL CHECK (longitude BETWEEN -180 AND 180),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (endpoint, latitude, longitude)
+);
 """
 
