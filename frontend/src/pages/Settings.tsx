@@ -5,7 +5,7 @@ import { useAuth } from '../auth/AuthContext';
 import LocationPointsEditor from '../components/LocationPointsEditor';
 import { useI18n } from '../lib/I18nProvider';
 import { LOCALES, LOCALE_NAMES, type Locale, type TranslationKey } from '../lib/i18n';
-import { enablePushNotifications, type PushCoords } from '../push';
+import { disablePushNotifications, enablePushNotifications, type PushCoords } from '../push';
 import { getTheme, setTheme, type Theme } from '../lib/theme';
 import type { UserLocation } from '../types';
 
@@ -136,7 +136,24 @@ export default function Settings() {
       /* storage unavailable */
     }
     if (!next) {
+      setPushBusy(true);
       setPushMessage(null);
+      try {
+        await disablePushNotifications();
+        setPushMessage(t('push.disabled' as TranslationKey));
+        setPushOk(true);
+      } catch (err) {
+        setPushEnabled(true);
+        try {
+          localStorage.setItem(PUSH_ENABLED_KEY, '1');
+        } catch {
+          /* storage unavailable */
+        }
+        setPushMessage(t((err instanceof Error ? err.message : 'radar.error') as TranslationKey));
+        setPushOk(false);
+      } finally {
+        setPushBusy(false);
+      }
       return;
     }
     await activatePush(pushSource, pushPoint);
