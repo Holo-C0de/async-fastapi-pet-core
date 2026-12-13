@@ -63,7 +63,8 @@ function MapMarkers({ points }: { points: UserLocation[] }) {
     if (!layer) return;
     layer.clearLayers();
     const coords: [number, number][] = [];
-    points.forEach((p) => {
+    points.forEach((raw) => {
+      const p = raw as UserLocation & { lat?: unknown; lng?: unknown };
       const lat = Number(p.latitude ?? p.lat);
       const lng = Number(p.longitude ?? p.lng);
       if (Number.isFinite(lat) && Number.isFinite(lng)) {
