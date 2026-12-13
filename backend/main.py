@@ -444,13 +444,13 @@ async def get_all_pets(
     # НОВОЕ: Фильтрация по времени
     if time_filter:
         if time_filter == "hour":
-            query += " AND created_at >= NOW() - INTERVAL '1 hour'"
+            query += " AND published_at >= NOW() - INTERVAL '1 hour'"
         elif time_filter == "day":
-            query += " AND created_at >= NOW() - INTERVAL '1 day'"
+            query += " AND published_at >= NOW() - INTERVAL '1 day'"
         elif time_filter == "week":
-            query += " AND created_at >= NOW() - INTERVAL '7 days'"
+            query += " AND published_at >= NOW() - INTERVAL '7 days'"
         elif time_filter == "month":
-            query += " AND created_at >= NOW() - INTERVAL '1 month'"
+            query += " AND published_at >= NOW() - INTERVAL '1 month'"
         # "all" просто не добавляет условий
 
     query += " ORDER BY id DESC"
