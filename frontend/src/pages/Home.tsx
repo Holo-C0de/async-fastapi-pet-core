@@ -9,7 +9,7 @@ import { speciesLabel, TIME_FILTERS } from '../lib/species';
 import type { TranslationKey } from '../lib/i18n';
 import { enablePushNotifications, type PushCoords } from '../push';
 import LocationPickerModal from '../components/LocationPickerModal';
-import type { Pet } from '../types';
+import type { Pet, Stats } from '../types';
 
 type TimeFilterValue = (typeof TIME_FILTERS)[number]['value'];
 type StatusFilter = 'all' | 'lost' | 'found';
@@ -54,6 +54,19 @@ export default function Home() {
   const [radarMessage, setRadarMessage] = useState<string | null>(null);
   const [radarOk, setRadarOk] = useState(false);
   const [mapPickerOpen, setMapPickerOpen] = useState(false);
+  const [stats, setStats] = useState<Stats | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    api.getStats()
+      .then((data) => {
+        if (!cancelled) setStats(data);
+      })
+      .catch(() => {
+        if (!cancelled) setStats(null);
+      });
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -202,6 +215,21 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* ЖИВАЯ СТАТИСТИКА */}
+      {stats && (
+        <div className="-mt-3 mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 sm:px-6">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-[#1C212B] px-3.5 py-1.5 text-xs text-zinc-300">
+            {t('stats.found')}: <b className="text-amber-400">{stats.found_count}</b>
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-[#1C212B] px-3.5 py-1.5 text-xs text-zinc-300">
+            {t('stats.active')}: <b className="text-amber-400">{stats.active_count}</b>
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-[#1C212B] px-3.5 py-1.5 text-xs text-zinc-300">
+            {t('stats.radars')}: <b className="text-amber-400">{stats.active_radars}</b>
+          </span>
+        </div>
+      )}
 
       {/* ФИЛЬТРЫ */}
       <section id="pets" className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">

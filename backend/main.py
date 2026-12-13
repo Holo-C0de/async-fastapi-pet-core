@@ -516,6 +516,83 @@ async def get_one_pet(fur_id: int):
     return dict(pet)
 
 
+@app.get("/api/stats")
+async def get_stats():
+    """Живая статистика для главной страницы."""
+    async with database.pool.acquire() as conn:
+        found_count = await conn.fetchval(
+            "SELECT COUNT(*) FROM lost_pets "
+            "WHERE status = 'found' AND moderation_status = 'approved';"
+        )
+        active_count = await conn.fetchval(
+            "SELECT COUNT(*) FROM lost_pets "
+            "WHERE status = 'active' AND moderation_status = 'approved';"
+        )
+        web_radars = await conn.fetchval(
+            "SELECT COUNT(*) FROM push_subscriptions WHERE is_active = TRUE;"
+        )
+        mobile_radars = await conn.fetchval(
+            "SELECT COUNT(*) FROM expo_push_tokens WHERE is_active = TRUE;"
+        )
+    return {
+        "found_count": int(found_count or 0),
+        "active_count": int(active_count or 0),
+        "active_radars": int(web_radars or 0) + int(mobile_radars or 0),
+    }
+
+
+HAVERSINE_KM = (
+    "6371 * ACOS(LEAST(1, GREATEST(-1, "
+    "COS(RADIANS($1)) * COS(RADIANS(latitude)) * COS(RADIANS(longitude) - RADIANS($2)) "
+    "+ SIN(RADIANS($1)) * SIN(RADIANS(latitude)) "
+    ")))"
+)
+
+
+@app.get("/api/pets/{fur_id}/matches")
+async def get_pet_matches(fur_id: int):
+    """Похожие объявления рядом (противоположный тип, тот же вид, до 10 км)."""
+    async with database.pool.acquire() as conn:
+        pet = await conn.fetchrow(
+            "SELECT latitude, longitude, report_type, species "
+            "FROM lost_pets WHERE id = $1;",
+            fur_id,
+        )
+        if pet is None:
+            raise HTTPException(status_code=404, detail="Питомец не найден")
+        if pet["latitude"] is None or pet["longitude"] is None:
+            return []
+
+        rows = await conn.fetch(
+            f"""
+            SELECT id, name, species, breed, street, comment, photo_url,
+                   report_type, published_at, distance_km
+            FROM (
+                SELECT id, name, species, breed, street, comment, photo_url,
+                       report_type, published_at,
+                       ROUND(({HAVERSINE_KM})::numeric, 1) AS distance_km
+                FROM lost_pets
+                WHERE id <> $3
+                  AND status = 'active'
+                  AND moderation_status = 'approved'
+                  AND report_type <> $4
+                  AND latitude IS NOT NULL
+                  AND longitude IS NOT NULL
+                  AND ($5::text IS NULL OR LOWER(TRIM(species)) = LOWER(TRIM($5)))
+            ) AS candidates
+            WHERE distance_km <= 10
+            ORDER BY distance_km
+            LIMIT 5;
+            """,
+            pet["latitude"],
+            pet["longitude"],
+            fur_id,
+            pet["report_type"],
+            pet["species"],
+        )
+    return [dict(row) for row in rows]
+
+
 def _upload_photo(file_name: str, file_bytes: bytes, content_type: str | None) -> str:
     """Загружает фото в Supabase Storage и возвращает публичный URL.
 
