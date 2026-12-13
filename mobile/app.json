@@ -13,7 +13,9 @@
       "backgroundColor": "#12151C",
       "resizeMode": "contain"
     },
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
       "supportsTablet": false
     },
@@ -33,8 +35,11 @@
       "expo-notifications",
       [
         "expo-location",
-        { "locationAlwaysAndWhenInUsePermission": "Приложение использует геолокацию, чтобы присылать уведомления о потерявшихся питомцах рядом." }
-      ]
+        {
+          "locationAlwaysAndWhenInUsePermission": "Приложение использует геолокацию, чтобы присылать уведомления о потерявшихся питомцах рядом."
+        }
+      ],
+      "expo-asset"
     ],
     "extra": {
       "eas": {
