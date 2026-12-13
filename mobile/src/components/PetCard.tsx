@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 
 import { api } from '../lib/api';
+import { yandexMapsUrl } from '../lib/geo';
 import { Pet } from '../types';
 
 const RU_MONTHS = [
@@ -103,12 +104,15 @@ export default function PetCard({ pet, onOpen }: PetCardProps) {
         </View>
 
         {pet.street ? (
-          <View style={styles.streetRow}>
+          <TouchableOpacity
+            style={styles.streetRow}
+            onPress={() => void Linking.openURL(yandexMapsUrl(pet.latitude, pet.longitude, pet.street))}
+          >
             <Text style={styles.pin}>📍</Text>
-            <Text style={styles.street} numberOfLines={1}>
+            <Text style={[styles.street, styles.streetLink]} numberOfLines={1}>
               {pet.street}
             </Text>
-          </View>
+          </TouchableOpacity>
         ) : null}
 
         {pet.comment ? (
@@ -241,6 +245,7 @@ const styles = StyleSheet.create({
   streetRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pin: { fontSize: 13, color: '#f97316' },
   street: { color: '#d4d4d8', fontSize: 14, flexShrink: 1 },
+  streetLink: { textDecorationLine: 'underline' },
   comment: { color: '#d4d4d8', fontSize: 14, lineHeight: 20 },
   datetime: { color: '#a1a1aa', fontSize: 12, marginTop: 4 },
   actionsRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 12 },
