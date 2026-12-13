@@ -96,11 +96,6 @@ export default function PetCard({ pet, onOpen }: PetCardProps) {
             {pet.name ?? 'Без имени'}
           </Text>
           <View style={styles.titleBadges}>
-            {pet.moderation_status === 'approved' && (
-              <View style={styles.aiBadge}>
-                <Text style={styles.aiBadgeText}>✓ Проверено AI</Text>
-              </View>
-            )}
             <View style={styles.speciesPill}>
               <Text style={styles.speciesText} numberOfLines={1}>
                 {pet.species}
@@ -154,6 +149,10 @@ export default function PetCard({ pet, onOpen }: PetCardProps) {
             <Text style={styles.contactValue}>Тел: {pet.contact_phone ?? 'Телефон не указан'}</Text>
           )}
         </View>
+      )}
+
+      {pet.moderation_status === 'approved' && (
+        <Text style={styles.aiVerified}>✓ Проверено AI</Text>
       )}
 
       <Modal visible={reportOpen} transparent animationType="fade">
@@ -241,15 +240,13 @@ const styles = StyleSheet.create({
   body: { padding: 16, gap: 6 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   titleBadges: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  aiBadge: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: 'rgba(34,197,94,0.4)',
-    backgroundColor: 'rgba(34,197,94,0.15)',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+  aiVerified: {
+    color: '#4ade80',
+    fontSize: 10,
+    fontWeight: '600',
+    paddingHorizontal: 16,
+    paddingBottom: 12,
   },
-  aiBadgeText: { color: '#4ade80', fontSize: 10, fontWeight: '600' },
   name: { color: '#fafafa', fontSize: 18, fontWeight: '700', flexShrink: 1 },
   speciesPill: {
     backgroundColor: 'rgba(63,63,70,0.4)',
