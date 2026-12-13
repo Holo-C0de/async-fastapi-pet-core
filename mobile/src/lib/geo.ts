@@ -41,3 +41,10 @@ export async function reverseGeocodeStreet(latitude: number, longitude: number):
     return null;
   }
 }
+
+export function yandexMapsUrl(latitude: number | null, longitude: number | null, street: string | null): string {
+  if (latitude !== null && longitude !== null) {
+    return `https://yandex.ru/maps/?pt=${longitude},${latitude}&z=17&l=map`;
+  }
+  return `https://yandex.ru/maps/?text=${encodeURIComponent(street ?? '')}`;
+}
