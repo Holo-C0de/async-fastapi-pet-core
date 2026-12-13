@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -13,6 +13,7 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 
 import { api } from '../lib/api';
+import { reverseGeocodeStreet } from '../lib/geo';
 import MapPicker from './MapPicker';
 
 interface CreatePetScreenProps {
@@ -34,6 +35,9 @@ export default function CreatePetScreen({ onCreated, onBack }: CreatePetScreenPr
   const [photo, setPhoto] = useState<{ uri: string; name: string; mimeType: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [streetLoading, setStreetLoading] = useState(false);
+  const autoStreetRef = useRef<string | null>(null);
+  const geocodeSeqRef = useRef(0);
 
   async function pickPhoto() {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -54,6 +58,26 @@ export default function CreatePetScreen({ onCreated, onBack }: CreatePetScreenPr
         mimeType: asset.mimeType ?? 'image/jpeg',
       });
     }
+  }
+
+  function handleMapPick(lat: number, lng: number) {
+    setLatitude(lat);
+    setLongitude(lng);
+    if (street.trim() && street.trim() !== autoStreetRef.current) {
+      return;
+    }
+    setStreetLoading(true);
+    const seq = ++geocodeSeqRef.current;
+    reverseGeocodeStreet(lat, lng)
+      .then((value) => {
+        if (value && seq === geocodeSeqRef.current) {
+          autoStreetRef.current = value;
+          setStreet(value);
+        }
+      })
+      .finally(() => {
+        if (seq === geocodeSeqRef.current) setStreetLoading(false);
+      });
   }
 
   async function submit() {
@@ -138,7 +162,8 @@ export default function CreatePetScreen({ onCreated, onBack }: CreatePetScreenPr
       />
 
       <Text style={styles.label}>Улица / район</Text>
-      <TextInput style={styles.input} value={street} onChangeText={setStreet} placeholder="определим сами, если оставите пустым" placeholderTextColor="#71717a" />
+      <TextInput style={styles.input} value={street} onChangeText={setStreet} placeholder="подставим по карте, если оставите пустым" placeholderTextColor="#71717a" />
+      {streetLoading && <Text style={styles.hint}>Определяем улицу...</Text>}
 
       <Text style={styles.label}>Место на карте</Text>
       {latitude !== undefined && longitude !== undefined ? (
@@ -148,12 +173,7 @@ export default function CreatePetScreen({ onCreated, onBack }: CreatePetScreenPr
       ) : (
         <Text style={styles.coordsHint}>Карта появится после первого выбора точки ниже</Text>
       )}
-      <MapPicker
-        onPick={(lat, lng) => {
-          setLatitude(lat);
-          setLongitude(lng);
-        }}
-      />
+      <MapPicker onPick={handleMapPick} />
 
       <Text style={styles.label}>Описание *</Text>
       <TextInput
@@ -243,6 +263,7 @@ const styles = StyleSheet.create({
   chipText: { color: '#d4d4d8', fontSize: 13 },
   chipTextActive: { color: '#12151c', fontWeight: '700' },
   coords: { color: '#4ade80', fontSize: 13 },
+  hint: { color: '#8E96A4', fontSize: 12, marginTop: 4 },
   coordsHint: { color: '#71717a', fontSize: 13 },
   photoRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   photoPreview: { width: 72, height: 72, borderRadius: 12 },
