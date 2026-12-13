@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
+import { MapContainer, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import { reverseGeocodeStreet } from '../lib/geo';
 import type { UserLocation } from '../types';
@@ -38,16 +38,46 @@ function MapSetup() {
   return null;
 }
 
-function MapFitter({ points }: { points: UserLocation[] }) {
+function MapMarkers({ points }: { points: UserLocation[] }) {
   const map = useMap();
+  const [mapReady, setMapReady] = useState(false);
+  const layerRef = useRef<L.LayerGroup | null>(null);
+
   useEffect(() => {
-    if (points.length === 1) {
-      map.setView([Number(points[0].latitude), Number(points[0].longitude)], 14);
-    } else if (points.length > 1) {
-      const pts = points.map((p) => [Number(p.latitude), Number(p.longitude)] as [number, number]);
-      map.fitBounds(L.latLngBounds(pts).pad(0.25), { maxZoom: 15 });
+    setMapReady(true);
+  }, [map]);
+
+  useEffect(() => {
+    if (!mapReady) return;
+    const layer = L.layerGroup().addTo(map);
+    layerRef.current = layer;
+    return () => {
+      layer.remove();
+      layerRef.current = null;
+    };
+  }, [map, mapReady]);
+
+  useEffect(() => {
+    if (!mapReady) return;
+    const layer = layerRef.current;
+    if (!layer) return;
+    layer.clearLayers();
+    const coords: [number, number][] = [];
+    points.forEach((p) => {
+      const lat = Number(p.latitude ?? p.lat);
+      const lng = Number(p.longitude ?? p.lng);
+      if (Number.isFinite(lat) && Number.isFinite(lng)) {
+        L.marker([lat, lng], { icon: pinIcon }).addTo(layer);
+        coords.push([lat, lng]);
+      }
+    });
+    if (coords.length === 1) {
+      map.setView(coords[0], 14);
+    } else if (coords.length > 1) {
+      map.fitBounds(L.latLngBounds(coords).pad(0.25), { maxZoom: 15 });
     }
-  }, [map, points]);
+  }, [map, mapReady, points]);
+
   return null;
 }
 
@@ -77,7 +107,10 @@ function pointKey(p: UserLocation): string {
 
 function normalizePoints(list: unknown): UserLocation[] {
   if (!Array.isArray(list)) return [];
-  return list.map((p) => ({ latitude: Number(p.latitude), longitude: Number(p.longitude) }));
+  return list.map((p) => ({
+    latitude: Number(p.latitude ?? p.lat),
+    longitude: Number(p.longitude ?? p.lng),
+  }));
 }
 
 export default function LocationPointsEditor({ points, onChange }: LocationPointsEditorProps) {
@@ -140,11 +173,8 @@ export default function LocationPointsEditor({ points, onChange }: LocationPoint
         >
           <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
           <MapSetup />
-          <MapFitter points={safePoints} />
+          <MapMarkers points={safePoints} />
           <ClickCatcher onPick={addPoint} disabled={full} />
-          {safePoints.map((p) => (
-            <Marker key={pointKey(p)} position={[Number(p.latitude), Number(p.longitude)]} icon={pinIcon} />
-          ))}
         </MapContainer>
       </div>
 
