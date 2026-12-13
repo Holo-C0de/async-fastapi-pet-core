@@ -84,6 +84,12 @@ function jsonRequest<T>(path: string, method: string, body: unknown): Promise<T>
   });
 }
 
+export interface PetFilters {
+  species?: string;
+  time_filter?: 'hour' | 'day' | 'week' | 'month';
+  report_type?: 'lost' | 'found';
+}
+
 export const api = {
   register(email: string, password: string): Promise<AuthResponse> {
     return jsonRequest<AuthResponse>('/api/auth/register', 'POST', { email, password });
@@ -101,10 +107,20 @@ export const api = {
     }
   },
 
-  async getPets(): Promise<Pet[]> {
-    return request<Pet[]>(
-      `/api/pets?status=active&moderation_status=approved&time_filter=month`,
-    );
+  async getPets(filters: PetFilters = {}): Promise<Pet[]> {
+    const params = new URLSearchParams({ status: 'active', moderation_status: 'approved' });
+    if (filters.species) params.set('species', filters.species);
+    if (filters.time_filter) params.set('time_filter', filters.time_filter);
+    if (filters.report_type) params.set('report_type', filters.report_type);
+    return request<Pet[]>(`/api/pets?${params.toString()}`);
+  },
+
+  async getSpecies(): Promise<string[]> {
+    try {
+      return await request<string[]>('/api/species');
+    } catch {
+      return [];
+    }
   },
 
   getPet(id: number): Promise<Pet> {

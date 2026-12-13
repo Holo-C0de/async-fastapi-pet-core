@@ -8,7 +8,6 @@ import Spinner from '../components/Spinner';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../lib/I18nProvider';
 import { reverseGeocodeStreet } from '../lib/geo';
-import { speciesLabel } from '../lib/species';
 
 const DEFAULT_CENTER: [number, number] = [55.751244, 37.618423];
 
@@ -37,7 +36,7 @@ function MapController({ center }: { center: [number, number] }) {
 export default function CreatePet() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
 
   const [searchParams] = useSearchParams();
   const initialType = searchParams.get('type') === 'found' ? 'found' : 'lost';
@@ -46,6 +45,7 @@ export default function CreatePet() {
   const [name, setName] = useState('');
   const [speciesList, setSpeciesList] = useState<string[]>([]);
   const [species, setSpecies] = useState('');
+  const [breed, setBreed] = useState('');
   const [street, setStreet] = useState('');
   const [comment, setComment] = useState('');
   const [latitude, setLatitude] = useState('');
@@ -120,7 +120,7 @@ export default function CreatePet() {
     const lat = Number.parseFloat(latitude);
     const lng = Number.parseFloat(longitude);
 
-    if (!species) {
+    if (!species.trim()) {
       setError(t('create.speciesRequired'));
       return;
     }
@@ -137,7 +137,8 @@ export default function CreatePet() {
     try {
       await api.createPet({
         name: name.trim() || undefined,
-        species,
+        species: species.trim(),
+        breed: breed.trim() || undefined,
         street: street.trim(),
         comment: comment.trim(),
         latitude: lat,
@@ -197,10 +198,30 @@ export default function CreatePet() {
 
           <div>
             <label className="label" htmlFor="pet-species">{t('create.speciesLabel')}</label>
-            <select id="pet-species" className="input" value={species} onChange={(e) => setSpecies(e.target.value)}>
-              <option value="">{t('create.speciesPlaceholder')}</option>
-              {speciesList.map((sp) => <option key={sp} value={sp}>{speciesLabel(sp, locale)}</option>)}
-            </select>
+            <input
+              id="pet-species"
+              className="input"
+              list="species-suggestions"
+              value={species}
+              onChange={(e) => setSpecies(e.target.value)}
+              placeholder={t('create.speciesPlaceholder')}
+              maxLength={50}
+            />
+            <datalist id="species-suggestions">
+              {speciesList.map((sp) => <option key={sp} value={sp} />)}
+            </datalist>
+          </div>
+
+          <div>
+            <label className="label" htmlFor="pet-breed">{t('create.breedLabel')}</label>
+            <input
+              id="pet-breed"
+              className="input"
+              value={breed}
+              onChange={(e) => setBreed(e.target.value)}
+              placeholder={t('create.breedPlaceholder')}
+              maxLength={100}
+            />
           </div>
 
           <div>
