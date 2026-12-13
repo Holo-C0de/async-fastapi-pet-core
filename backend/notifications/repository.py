@@ -57,11 +57,63 @@ async def get_active_subscriptions() -> list[dict]:
     return [dict(row) for row in rows]
 
 
+async def get_active_expo_tokens() -> list[dict]:
+    query = """
+        SELECT token, latitude, longitude
+        FROM expo_push_tokens
+        WHERE is_active = TRUE
+        ORDER BY id;
+    """
+    async with database.pool.acquire() as connection:
+        rows = await connection.fetch(query)
+    return [dict(row) for row in rows]
+
+
+async def save_expo_token(
+    token: str,
+    latitude: float | None = None,
+    longitude: float | None = None,
+    user_agent: str | None = None,
+) -> None:
+    query = """
+        INSERT INTO expo_push_tokens (token, latitude, longitude, user_agent)
+        VALUES ($1, $2, $3, $4)
+        ON CONFLICT (token) DO UPDATE SET
+            latitude = COALESCE(EXCLUDED.latitude, expo_push_tokens.latitude),
+            longitude = COALESCE(EXCLUDED.longitude, expo_push_tokens.longitude),
+            user_agent = COALESCE(EXCLUDED.user_agent, expo_push_tokens.user_agent),
+            is_active = TRUE,
+            updated_at = NOW();
+    """
+    async with database.pool.acquire() as connection:
+        await connection.execute(query, token, latitude, longitude, user_agent)
+
+
+async def unsubscribe_expo_token(token: str) -> bool:
+    query = """
+        UPDATE expo_push_tokens
+        SET is_active = FALSE, updated_at = NOW()
+        WHERE token = $1 AND is_active = TRUE;
+    """
+    async with database.pool.acquire() as connection:
+        result = await connection.execute(query, token)
+    return result != "UPDATE 0"
+
+
 async def subscription_state(endpoint: str) -> dict:
     async with database.pool.acquire() as connection:
         row = await connection.fetchrow(
             "SELECT is_active, latitude, longitude FROM push_subscriptions WHERE endpoint=$1",
             endpoint,
+        )
+    return dict(row) if row else {"is_active": False, "latitude": None, "longitude": None}
+
+
+async def expo_token_state(token: str) -> dict:
+    async with database.pool.acquire() as connection:
+        row = await connection.fetchrow(
+            "SELECT is_active, latitude, longitude FROM expo_push_tokens WHERE token=$1",
+            token,
         )
     return dict(row) if row else {"is_active": False, "latitude": None, "longitude": None}
 
@@ -76,19 +128,21 @@ async def update_location(endpoint: str, latitude: float, longitude: float) -> b
 
 
 async def reserve_delivery(pet_id: int, endpoint: str, stage: int) -> bool:
-    # Общий для всех этапов ключ защищает и от параллельных запусков.
+    # Уникальность (pet_id, endpoint, stage): один человек получает каждый этап один раз,
+    # а еженедельные напоминания идут отдельными этапами и доходят повторно.
     async with database.pool.acquire() as connection:
         async with connection.transaction():
             result = await connection.fetchval(
-                """INSERT INTO push_recipients (pet_id, endpoint)
-                   VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING pet_id""",
-                pet_id, endpoint,
+                """INSERT INTO push_deliveries (pet_id, endpoint, stage)
+                   VALUES ($1,$2,$3) ON CONFLICT DO NOTHING RETURNING pet_id""",
+                pet_id, endpoint, stage,
             )
             if result is None:
                 return False
             await connection.execute(
-                "INSERT INTO push_deliveries (pet_id, endpoint, stage) VALUES ($1,$2,$3)",
-                pet_id, endpoint, stage,
+                """INSERT INTO push_recipients (pet_id, endpoint)
+                   VALUES ($1, $2) ON CONFLICT DO NOTHING""",
+                pet_id, endpoint,
             )
     return True
 
@@ -132,7 +186,7 @@ async def get_campaigns():
         return await connection.fetch("""
             SELECT c.*, p.report_type FROM push_campaigns c
             JOIN lost_pets p ON p.id=c.pet_id
-            WHERE NOT c.stopped AND c.last_stage<4 AND p.status='active'
+            WHERE NOT c.stopped AND p.status='active'
               AND p.moderation_status='approved'
             ORDER BY c.published_at, c.pet_id
         """)
@@ -152,14 +206,9 @@ async def finish_stage(pet_id, stage):
 async def release_unsent_delivery(pet_id, endpoint, stage):
     # В сеть ещё не обращались: после снятия паузы этот получатель имеет право на push.
     async with database.pool.acquire() as connection:
-        async with connection.transaction():
-            removed = await connection.fetchval(
-                """DELETE FROM push_deliveries
-                   WHERE pet_id=$1 AND endpoint=$2 AND stage=$3 AND status='pending'
-                   RETURNING pet_id""", pet_id, endpoint, stage,
-            )
-            if removed is not None:
-                await connection.execute(
-                    "DELETE FROM push_recipients WHERE pet_id=$1 AND endpoint=$2", pet_id, endpoint,
-                )
+        await connection.execute(
+            """DELETE FROM push_deliveries
+               WHERE pet_id=$1 AND endpoint=$2 AND stage=$3 AND status='pending'""",
+            pet_id, endpoint, stage,
+        )
 

@@ -3,12 +3,14 @@ import json
 import os
 from pathlib import Path
 
+import requests
 from pywebpush import WebPushException, webpush
 
 from notifications import repository
 from notifications.geo import select_nearby
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
+EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send"
 
 
 def _private_key() -> str:
@@ -42,6 +44,23 @@ def _send(subscription: dict, payload: str, claims_sub: str) -> None:
     )
 
 
+def _send_expo(token: str, message: dict) -> str:
+    response = requests.post(
+        EXPO_PUSH_URL,
+        json=[{**message, "to": token}],
+        headers={"Content-Type": "application/json"},
+        timeout=10,
+    )
+    response.raise_for_status()
+    receipt = response.json()["data"][0]
+    if receipt.get("status") == "ok":
+        return "ok"
+    error = receipt.get("details", {}).get("error") or receipt.get("message") or "unknown"
+    if error == "DeviceNotRegistered":
+        return "unregistered"
+    raise ValueError(f"Expo push error: {error}")
+
+
 async def send_test_notification() -> dict:
     claims_sub = os.getenv("VAPID_CLAIMS_SUB")
     if not claims_sub:
@@ -72,6 +91,28 @@ async def send_test_notification() -> dict:
                 # Не возвращаем endpoint и ключи из текста исключения наружу.
                 report["errors"].append(f"Push service error: {status_code or 'network'}")
 
+    expo_tokens = await repository.get_active_expo_tokens()
+    report["total"] += len(expo_tokens)
+    for row in expo_tokens:
+        try:
+            status = await asyncio.to_thread(
+                _send_expo,
+                row["token"],
+                {
+                    "title": "Питомец рядом",
+                    "body": "Тестовое уведомление",
+                    "sound": "default",
+                    "data": {"url": "/"},
+                },
+            )
+            if status == "unregistered":
+                await repository.unsubscribe_expo_token(row["token"])
+                report["removed"] += 1
+            else:
+                report["sent"] += 1
+        except (OSError, ValueError, KeyError):
+            report["errors"].append("Expo push service error")
+
     return report
 
 
@@ -80,14 +121,81 @@ async def send_announcement(pet_id: int, latitude: float, longitude: float,
                             stage: int = 1) -> dict:
     """Вызывается общим backend только после публикации объявления."""
     frontend_url = os.getenv("FRONTEND_URL", "").rstrip("/")
-    if not frontend_url or not os.getenv("VAPID_CLAIMS_SUB"):
-        raise RuntimeError("Set FRONTEND_URL and VAPID_CLAIMS_SUB")
-    _private_key()
     if not await repository.pet_can_notify(pet_id):
         return {"selected": 0, "sent": 0, "skipped": 0, "failed": 0, "paused": True}
-    recipients = select_nearby(await repository.get_active_subscriptions(), latitude, longitude, radius_m)
-    return await send_to_recipients(pet_id, recipients, title, body,
-                                    f"{frontend_url}/#/pets/{pet_id}", stage)
+
+    url = f"{frontend_url}/#/pets/{pet_id}" if frontend_url else "/"
+    report = {"selected": 0, "sent": 0, "skipped": 0, "failed": 0}
+
+    web_ready = (
+        bool(frontend_url)
+        and bool(os.getenv("VAPID_CLAIMS_SUB"))
+        and bool(os.getenv("VAPID_PRIVATE_KEY"))
+    )
+    if web_ready:
+        _private_key()
+        subscriptions = select_nearby(
+            await repository.get_active_subscriptions(), latitude, longitude, radius_m
+        )
+        report["selected"] += len(subscriptions)
+        web_report = await send_to_recipients(pet_id, subscriptions, title, body, url, stage)
+        for key in ("sent", "skipped", "failed"):
+            report[key] += web_report.get(key, 0)
+        if web_report.get("paused"):
+            report["paused"] = True
+
+    expo_recipients = select_nearby(
+        await repository.get_active_expo_tokens(), latitude, longitude, radius_m
+    )
+    report["selected"] += len(expo_recipients)
+    expo_report = await send_to_expo_recipients(pet_id, expo_recipients, title, body, url, stage)
+    for key in ("sent", "skipped", "failed"):
+        report[key] += expo_report.get(key, 0)
+    if expo_report.get("paused"):
+        report["paused"] = True
+
+    return report
+
+
+async def send_to_expo_recipients(pet_id: int, recipients: list[dict], title: str,
+                                  body: str, url: str, stage: int = 1) -> dict:
+    report = {"selected": len(recipients), "sent": 0, "skipped": 0, "failed": 0}
+    message = {
+        "title": title,
+        "body": body,
+        "sound": "default",
+        "data": {"url": url, "petId": pet_id},
+    }
+    for row in recipients:
+        if not await repository.pet_can_notify(pet_id):
+            report["paused"] = True
+            break
+        token = row["token"]
+        if not await repository.reserve_delivery(pet_id, token, stage):
+            report["skipped"] += 1
+            continue
+        try:
+            state = await repository.expo_token_state(token)
+            if not state["is_active"]:
+                await repository.finish_delivery(pet_id, token, stage, "cancelled")
+                report["skipped"] += 1
+                continue
+            if not await repository.pet_can_notify(pet_id):
+                await repository.release_unsent_delivery(pet_id, token, stage)
+                report["paused"] = True
+                break
+            status = await asyncio.to_thread(_send_expo, token, message)
+            if status == "unregistered":
+                await repository.unsubscribe_expo_token(token)
+                await repository.finish_delivery(pet_id, token, stage, "failed")
+                report["failed"] += 1
+            else:
+                await repository.finish_delivery(pet_id, token, stage, "sent")
+                report["sent"] += 1
+        except (OSError, ValueError, KeyError):
+            await repository.finish_delivery(pet_id, token, stage, "failed")
+            report["failed"] += 1
+    return report
 
 
 async def send_to_recipients(pet_id: int, recipients: list[dict], title: str,
