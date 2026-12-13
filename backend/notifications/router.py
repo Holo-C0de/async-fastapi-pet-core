@@ -20,6 +20,11 @@ class SubscriptionKeys(BaseModel):
     auth: str = Field(min_length=1)
 
 
+class LocationPoint(BaseModel):
+    latitude: float = Field(ge=-90, le=90, allow_inf_nan=False)
+    longitude: float = Field(ge=-180, le=180, allow_inf_nan=False)
+
+
 class Subscription(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -29,6 +34,7 @@ class Subscription(BaseModel):
     keys: SubscriptionKeys
     latitude: float | None = Field(default=None, ge=-90, le=90, allow_inf_nan=False)
     longitude: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
+    locations: list[LocationPoint] | None = Field(default=None, max_length=6)
 
     @field_validator("endpoint")
     @classmethod
@@ -126,6 +132,11 @@ async def subscribe(subscription: Subscription, request: Request):
         subscription.latitude,
         subscription.longitude,
     )
+    if subscription.locations is not None:
+        await repository.save_subscription_locations(
+            subscription.endpoint,
+            [(point.latitude, point.longitude) for point in subscription.locations],
+        )
     return {"message": "Subscription saved"}
 
 

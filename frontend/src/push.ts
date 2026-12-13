@@ -28,7 +28,7 @@ function getCurrentPosition(): Promise<PushCoords> {
   });
 }
 
-export async function enablePushNotifications(coords?: PushCoords): Promise<string> {
+export async function enablePushNotifications(coords?: PushCoords, locations?: PushCoords[]): Promise<string> {
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) throw new Error('push.unsupported');
   const { publicKey } = await api.getVapidPublicKey();
   const registration = await navigator.serviceWorker.register('/sw.js');
@@ -41,6 +41,9 @@ export async function enablePushNotifications(coords?: PushCoords): Promise<stri
   const payload = subscription.toJSON() as Record<string, unknown>;
   payload.latitude = position.latitude;
   payload.longitude = position.longitude;
+  if (locations) {
+    payload.locations = locations.map((point) => ({ latitude: point.latitude, longitude: point.longitude }));
+  }
   await api.pushSubscribe(payload);
   return 'push.enabled';
 }
