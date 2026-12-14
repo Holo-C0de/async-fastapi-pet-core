@@ -4,6 +4,14 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Десктопная вёрстка зафиксирована для всех устройств: без мобильного сжатия,
+   на узких экранах включается горизонтальный скролл с масштабированием пальцами. */
+html,
+body,
+#root {
+  min-width: 1280px;
+}
+
 @layer base {
   body {
     @apply bg-[#12151C] text-zinc-100 antialiased;
