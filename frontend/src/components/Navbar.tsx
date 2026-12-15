@@ -43,7 +43,7 @@ export default function Navbar() {
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <Link to="/" className="flex items-center gap-2.5 transition-opacity duration-300 hover:opacity-80">
           <FoxLogo className="h-9 w-9" />
-          <span className="text-lg font-extrabold tracking-tight text-white">Питомец <span className="text-amber-500">рядом</span></span>
+          <span className="text-lg font-extrabold tracking-tight text-white">Fox<span className="text-amber-500">Trail</span></span>
         </Link>
         <nav className="flex items-center gap-2 sm:gap-4">
           <Link to="/" className="hidden text-sm font-semibold text-zinc-300 transition-colors duration-300 hover:text-amber-400 sm:block">{t('nav.ads')}</Link>

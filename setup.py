@@ -416,7 +416,7 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-zinc-800 bg-[#12151C]/85 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-        <Link to="/" className="flex items-center gap-2.5 transition-opacity duration-300 hover:opacity-80"><FoxLogo className="h-9 w-9" /><span className="text-lg font-extrabold tracking-tight text-white">Питомец <span className="text-amber-500">рядом</span></span></Link>
+        <Link to="/" className="flex items-center gap-2.5 transition-opacity duration-300 hover:opacity-80"><FoxLogo className="h-9 w-9" /><span className="text-lg font-extrabold tracking-tight text-white">Fox<span className="text-amber-500">Trail</span></span></Link>
         <nav className="flex items-center gap-2 sm:gap-4">
           <Link to="/" className="hidden text-sm font-semibold text-zinc-300 transition-colors duration-300 hover:text-amber-400 sm:block">Объявления</Link>
           <button type="button" onClick={() => setFirstAidOpen(true)} className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm font-semibold text-rose-300 transition-all duration-300 hover:-translate-y-0.5 hover:border-rose-400/50 hover:bg-rose-500/20" title="Памятка первой помощи">
