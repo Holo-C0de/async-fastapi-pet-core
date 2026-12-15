@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "FoxTrail",
-    "slug": "foxtrail",
+    "slug": "pet-nearby",
     "version": "1.0.0",
     "orientation": "portrait",
     "scheme": "petnearby",
