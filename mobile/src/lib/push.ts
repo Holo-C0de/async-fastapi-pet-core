@@ -31,7 +31,7 @@ export async function enablePushNotifications(): Promise<PushRegistrationResult>
 
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('pet-alerts', {
-      name: 'Питомцы рядом',
+      name: 'FoxTrail',
       importance: Notifications.AndroidImportance.HIGH,
       lightColor: '#f97316',
     });

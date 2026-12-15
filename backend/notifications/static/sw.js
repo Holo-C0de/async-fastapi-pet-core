@@ -3,7 +3,7 @@ self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim(
 
 self.addEventListener("push", (event) => {
   let data = {
-    title: "Питомец рядом",
+    title: "FoxTrail",
     body: "Новое уведомление",
     url: "/web-push/?from=notification",
   };
