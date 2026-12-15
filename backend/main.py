@@ -658,7 +658,7 @@ async def reverse_geocode_street(latitude: float, longitude: float) -> str:
                     "zoom": 18,
                     "accept-language": "ru",
                 },
-                headers={"User-Agent": "pet-nearby/1.0 (pet finder)"},
+                headers={"User-Agent": "foxtrail/1.0 (pet finder)"},
                 timeout=5,
             )
             if response.status_code != 200:

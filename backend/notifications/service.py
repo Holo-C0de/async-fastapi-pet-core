@@ -69,7 +69,7 @@ async def send_test_notification() -> dict:
     subscriptions = await repository.get_active_subscriptions()
     payload = json.dumps(
         {
-            "title": "Питомец рядом",
+            "title": "FoxTrail",
             "body": "Тестовое Web Push уведомление",
             "url": "/web-push/?from=notification",
         }
@@ -99,7 +99,7 @@ async def send_test_notification() -> dict:
                 _send_expo,
                 row["token"],
                 {
-                    "title": "Питомец рядом",
+                    "title": "FoxTrail",
                     "body": "Тестовое уведомление",
                     "sound": "default",
                     "data": {"url": "/"},

@@ -71,7 +71,7 @@ export default function App() {
       <StatusBar style="light" />
       <View style={styles.header}>
         <TouchableOpacity onPress={() => setScreen('home')}>
-          <Text style={styles.logo}>🐾 Питомец рядом</Text>
+          <Text style={styles.logo}>🐾 FoxTrail</Text>
         </TouchableOpacity>
         {userEmail !== null ? (
           <TouchableOpacity onPress={handleLogout}>

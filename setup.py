@@ -276,7 +276,7 @@ export async function enablePushNotifications(): Promise<string> {
 }""",
     "public/sw.js": r"""self.addEventListener('push', (event) => {
   let data = {}; try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data ? event.data.text() : '' }; }
-  const title = data.title || 'Питомец рядом';
+  const title = data.title || 'FoxTrail';
   event.waitUntil(self.registration.showNotification(title, { body: data.body || 'Новое объявление', icon: '/vite.svg', badge: '/vite.svg' }));
 });
 self.addEventListener('notificationclick', (event) => { event.notification.close(); event.waitUntil(clients.openWindow('/')); });""",
@@ -603,7 +603,7 @@ function Footer() {
   return (
     <footer className="border-t border-zinc-800/60">
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-6 text-sm text-zinc-400 sm:flex-row sm:px-6">
-        <p>Питомец рядом — учебный проект</p>
+        <p>FoxTrail</p>
         <button type="button" onClick={() => window.dispatchEvent(new Event('open-first-aid'))} className="font-semibold text-zinc-300 transition-colors duration-300 hover:text-rose-300">Памятка первой помощи</button>
       </div>
     </footer>
