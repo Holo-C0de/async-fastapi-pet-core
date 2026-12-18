@@ -65,5 +65,15 @@ CREATE TABLE IF NOT EXISTS push_subscription_locations (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (endpoint, latitude, longitude)
 );
+
+-- Мульти-точки радара для мобильных устройств (Expo): до 6 точек на токен.
+CREATE TABLE IF NOT EXISTS expo_token_locations (
+    id BIGSERIAL PRIMARY KEY,
+    token TEXT NOT NULL REFERENCES expo_push_tokens(token) ON DELETE CASCADE,
+    latitude DOUBLE PRECISION NOT NULL CHECK (latitude BETWEEN -90 AND 90),
+    longitude DOUBLE PRECISION NOT NULL CHECK (longitude BETWEEN -180 AND 180),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (token, latitude, longitude)
+);
 """
 

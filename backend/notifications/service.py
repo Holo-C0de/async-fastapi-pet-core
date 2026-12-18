@@ -156,9 +156,20 @@ async def send_announcement(pet_id: int, latitude: float, longitude: float,
         if web_report.get("paused"):
             report["paused"] = True
 
-    expo_recipients = select_nearby(
-        await repository.get_active_expo_tokens(), latitude, longitude, radius_m
-    )
+    # Мобильные получатели: основная координата токена плюс все его точки радара.
+    base_tokens = await repository.get_active_expo_tokens()
+    token_credentials = {row["token"]: row for row in base_tokens}
+    token_candidates = list(base_tokens)
+    for row in await repository.get_active_expo_token_locations():
+        base = token_credentials.get(row["token"])
+        if base is None:
+            continue
+        token_candidates.append({**base, "latitude": row["latitude"], "longitude": row["longitude"]})
+    token_nearby = select_nearby(token_candidates, latitude, longitude, radius_m)
+    unique_tokens: dict[str, dict] = {}
+    for row in token_nearby:
+        unique_tokens.setdefault(row["token"], row)
+    expo_recipients = list(unique_tokens.values())
     report["selected"] += len(expo_recipients)
     expo_report = await send_to_expo_recipients(pet_id, expo_recipients, title, body, url, stage)
     for key in ("sent", "skipped", "failed"):

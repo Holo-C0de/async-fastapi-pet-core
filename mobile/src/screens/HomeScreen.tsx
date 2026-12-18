@@ -15,7 +15,6 @@ import {
 import PetCard from '../components/PetCard';
 import PetsMap from '../components/PetsMap';
 import { api, PetFilters } from '../lib/api';
-import { enablePushNotifications } from '../lib/push';
 import { Pet } from '../types';
 
 type StatusFilter = 'all' | 'lost' | 'found';
@@ -39,9 +38,10 @@ interface HomeScreenProps {
   onOpenPet: (pet: Pet) => void;
   onOpenCreate: () => void;
   onOpenFirstAid: () => void;
+  onOpenPush: () => void;
 }
 
-export default function HomeScreen({ onOpenPet, onOpenCreate, onOpenFirstAid }: HomeScreenProps) {
+export default function HomeScreen({ onOpenPet, onOpenCreate, onOpenFirstAid, onOpenPush }: HomeScreenProps) {
   const [pets, setPets] = useState<Pet[]>([]);
   const [speciesList, setSpeciesList] = useState<string[]>([]);
   const [activeSpecies, setActiveSpecies] = useState<string | null>(null);
@@ -51,13 +51,14 @@ export default function HomeScreen({ onOpenPet, onOpenCreate, onOpenFirstAid }: 
   const [feedMode, setFeedMode] = useState<FeedMode>('list');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
-  const [radarLoading, setRadarLoading] = useState(false);
-  const [radarMessage, setRadarMessage] = useState<string | null>(null);
-  const [radarOk, setRadarOk] = useState(false);
+  const [stats, setStats] = useState<{ found_count: number; active_count: number; active_radars: number } | null>(null);
 
   useEffect(() => {
     void api.getSpecies().then(setSpeciesList);
+    void api
+      .getStats()
+      .then(setStats)
+      .catch(() => undefined);
   }, []);
 
   const load = useCallback(async () => {
@@ -93,23 +94,6 @@ export default function HomeScreen({ onOpenPet, onOpenCreate, onOpenFirstAid }: 
     () => visiblePets.some((p) => p.latitude !== null && p.longitude !== null),
     [visiblePets],
   );
-
-  function handleRadar() {
-    void (async () => {
-      setRadarLoading(true);
-      setRadarMessage(null);
-      try {
-        const result = await enablePushNotifications();
-        setRadarMessage(result.message);
-        setRadarOk(result.ok);
-      } catch {
-        setRadarMessage('Ошибка при подключении');
-        setRadarOk(false);
-      } finally {
-        setRadarLoading(false);
-      }
-    })();
-  }
 
   return (
     <ScrollView
@@ -240,27 +224,32 @@ export default function HomeScreen({ onOpenPet, onOpenCreate, onOpenFirstAid }: 
         </View>
       </View>
 
+      {stats !== null && (
+        <View style={styles.statsRow}>
+          <Text style={styles.statsItem}>
+            Найдено: <Text style={styles.statsValue}>{stats.found_count}</Text>
+          </Text>
+          <Text style={styles.statsItem}>
+            В поиске: <Text style={styles.statsValue}>{stats.active_count}</Text>
+          </Text>
+          <Text style={styles.statsItem}>
+            Радаров: <Text style={styles.statsValue}>{stats.active_radars}</Text>
+          </Text>
+        </View>
+      )}
+
       <View style={styles.radarCard}>
         <View style={styles.radarIconWrap}>
           <View style={styles.radarRing} />
           <Text style={styles.radarIcon}>🔔</Text>
         </View>
         <Text style={styles.radarText}>
-          Гуляетесь с собакой в этом районе? <Text style={styles.radarHint}>Подключите уведомления.</Text>
+          Часто гуляете в этом районе? <Text style={styles.radarHint}>Подключите уведомления.</Text>
         </Text>
-        <TouchableOpacity
-          style={styles.btnPrimarySmall}
-          onPress={handleRadar}
-          disabled={radarLoading}
-        >
-          <Text style={styles.btnPrimarySmallText}>{radarLoading ? 'Подключаем...' : 'Включить радар'}</Text>
+        <TouchableOpacity style={styles.btnPrimarySmall} onPress={onOpenPush}>
+          <Text style={styles.btnPrimarySmallText}>Настроить радар</Text>
         </TouchableOpacity>
       </View>
-      {radarMessage !== null && (
-        <Text style={[styles.radarMessage, radarOk ? styles.radarOk : styles.radarFail]}>
-          {radarMessage}
-        </Text>
-      )}
 
       <View style={styles.feed}>
         {feedMode === 'map' ? (
@@ -404,6 +393,19 @@ const styles = StyleSheet.create({
   modeButtonText: { color: '#d4d4d8', fontSize: 14, fontWeight: '600' },
   modeButtonTextActive: { color: '#ffffff' },
 
+  statsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    backgroundColor: '#1C212B',
+    borderWidth: 1,
+    borderColor: '#272E3B',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: 12,
+  },
+  statsItem: { color: '#8E96A4', fontSize: 12, fontWeight: '600' },
+  statsValue: { color: '#fdba74', fontWeight: '700' },
   radarCard: {
     borderRadius: 16,
     borderWidth: 1,
