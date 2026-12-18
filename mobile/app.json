@@ -15,14 +15,22 @@
       "**/*"
     ],
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "location"
+        ]
+      }
     },
     "android": {
       "package": "com.holocode.petnearby",
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
-        "POST_NOTIFICATIONS"
+        "POST_NOTIFICATIONS",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION"
       ],
       "adaptiveIcon": {
         "backgroundColor": "#12151C"
@@ -33,7 +41,9 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Приложение использует геолокацию, чтобы присылать уведомления о потерявшихся питомцах рядом."
+          "locationAlwaysAndWhenInUsePermission": "Приложение использует геолокацию, чтобы присылать уведомления о потерявшихся питомцах рядом.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
         }
       ],
       "expo-asset"
