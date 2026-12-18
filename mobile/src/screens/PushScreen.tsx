@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   Modal,
@@ -24,6 +24,15 @@ import {
 } from '../lib/push';
 
 const MAX_POINTS = 6;
+
+const DYNAMIC_WARNING =
+  'Включая режим «Динамика», вы разрешаете приложению постоянно отслеживать ваше местоположение — даже когда приложение закрыто. Ваша последняя геопозиция хранится на сервере и используется только для расчёта расстояния до пропавших питомцев.';
+
+const DYNAMIC_PURPOSE =
+  'Это позволит вам вовремя узнать о пропавшем животном рядом с вами: осмотреться, помочь в поиске и сообщить владельцу.';
+
+const DYNAMIC_DISCLAIMER =
+  'Отключить отслеживание можно в любой момент на этом экране. FoxTrail не несёт ответственности за точность геоданных и доставку уведомлений, а также за невозможность отслеживания при выключённой геолокации, запрете фонового режима или агрессивной экономии заряда батареи.';
 
 const SOURCES: { value: PushSource; label: string }[] = [
   { value: 'auto', label: 'Авто' },
@@ -73,6 +82,9 @@ export default function PushScreen({ onBack }: { onBack: () => void }) {
   const [message, setMessage] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [consentChecked, setConsentChecked] = useState(false);
+  const prevSourceRef = useRef<PushSource>('auto');
 
   useEffect(() => {
     void (async () => {
@@ -107,9 +119,10 @@ export default function PushScreen({ onBack }: { onBack: () => void }) {
           setMessage(result.message);
           setOk(result.ok);
         } else if (nextSource === 'dynamic') {
-          const result = await enableDynamicPush();
-          setMessage(result.message);
-          setOk(result.ok);
+          // Перед включением показываем предупреждение с согласием.
+          setConsentChecked(false);
+          setConfirmOpen(true);
+          return;
         } else {
           const result = await enablePushNotifications();
           setMessage(result.message);
@@ -144,11 +157,41 @@ export default function PushScreen({ onBack }: { onBack: () => void }) {
     }
     setEnabled(true);
     await persist();
+    if (source === 'dynamic') prevSourceRef.current = 'auto';
     await activate(source, points);
+  }
+
+  async function confirmDynamic() {
+    setConfirmOpen(false);
+    setBusy(true);
+    setMessage(null);
+    try {
+      const result = await enableDynamicPush();
+      setMessage(result.message);
+      setOk(result.ok);
+    } catch (err) {
+      setEnabled(false);
+      setMessage(err instanceof Error ? err.message : 'Не удалось подключить радар.');
+      setOk(false);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cancelDynamic() {
+    setConfirmOpen(false);
+    setSource(prevSourceRef.current);
+    try {
+      await AsyncStorage.setItem(PUSH_SOURCE_KEY, prevSourceRef.current);
+    } catch {
+      // ignore
+    }
+    setEnabled(await isPushEnabled());
   }
 
   async function handleSource(next: PushSource) {
     if (next !== 'dynamic') await stopDynamicTracking();
+    if (next !== source) prevSourceRef.current = source;
     setSource(next);
     await persist();
     if (enabled) await activate(next, points);
@@ -284,6 +327,47 @@ export default function PushScreen({ onBack }: { onBack: () => void }) {
           </TouchableOpacity>
         </View>
       </Modal>
+
+      <Modal visible={confirmOpen} animationType="fade" transparent>
+        <View style={styles.confirmOverlay}>
+          <View style={styles.confirmCard}>
+            <Text style={styles.confirmTitle}>⚠️ Постоянное отслеживание геолокации</Text>
+            <ScrollView style={styles.confirmScroll}>
+              <Text style={styles.confirmText}>{DYNAMIC_WARNING}</Text>
+              <Text style={styles.confirmText}>{DYNAMIC_PURPOSE}</Text>
+              <Text style={styles.confirmDisclaimer}>{DYNAMIC_DISCLAIMER}</Text>
+            </ScrollView>
+            <TouchableOpacity
+              style={styles.consentRow}
+              onPress={() => setConsentChecked((v) => !v)}
+              disabled={busy}
+            >
+              <Text style={[styles.consentBox, consentChecked && styles.consentBoxChecked]}>
+                {consentChecked ? '\u2611' : '\u2610'}
+              </Text>
+              <Text style={styles.consentText}>
+                Я согласен с условиями и разрешаю постоянное отслеживание моего местоположения
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.btnPrimary, (!consentChecked || busy) && styles.btnDisabled]}
+              onPress={() => void confirmDynamic()}
+              disabled={!consentChecked || busy}
+            >
+              <Text style={styles.btnPrimaryText}>
+                {busy ? 'Подключаем…' : 'Согласен и включаю'}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.btnCancel}
+              onPress={() => void cancelDynamic()}
+              disabled={busy}
+            >
+              <Text style={styles.btnCancelText}>Отмена</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 }
@@ -368,4 +452,38 @@ const styles = StyleSheet.create({
   backButtonText: { color: '#a1a1aa', fontSize: 14 },
   modalWrap: { flex: 1, backgroundColor: '#12151C', padding: 16, paddingTop: 50 },
   modalTitle: { color: '#fafafa', fontSize: 16, fontWeight: '700', marginBottom: 12 },
+  confirmOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.65)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  confirmCard: {
+    width: '100%',
+    maxWidth: 420,
+    backgroundColor: '#1C212B',
+    borderWidth: 1,
+    borderColor: '#272E3B',
+    borderRadius: 16,
+    padding: 18,
+  },
+  confirmTitle: { color: '#fdba74', fontSize: 16, fontWeight: '700', marginBottom: 12 },
+  confirmScroll: { maxHeight: 260 },
+  confirmText: { color: '#e4e4e7', fontSize: 13, lineHeight: 19, marginBottom: 10 },
+  confirmDisclaimer: { color: '#8E96A4', fontSize: 12, lineHeight: 17, marginBottom: 4 },
+  consentRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 12, marginBottom: 14 },
+  consentBox: { color: '#a1a1aa', fontSize: 18, lineHeight: 22 },
+  consentBoxChecked: { color: '#f97316' },
+  consentText: { color: '#a1a1aa', fontSize: 12, lineHeight: 17, flex: 1 },
+  btnPrimary: {
+    backgroundColor: '#f97316',
+    borderRadius: 12,
+    paddingVertical: 13,
+    alignItems: 'center',
+  },
+  btnPrimaryText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  btnDisabled: { opacity: 0.4 },
+  btnCancel: { paddingVertical: 12, alignItems: 'center', marginTop: 4 },
+  btnCancelText: { color: '#8E96A4', fontSize: 14 },
 });
