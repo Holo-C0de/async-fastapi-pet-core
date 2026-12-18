@@ -62,6 +62,7 @@ class ExpoTokenRequest(BaseModel):
     token: str = Field(min_length=10, max_length=200)
     latitude: float | None = Field(default=None, ge=-90, le=90, allow_inf_nan=False)
     longitude: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
+    locations: list[LocationPoint] | None = Field(default=None, max_length=6)
 
     @model_validator(mode="after")
     def check_point(self):
@@ -149,6 +150,11 @@ async def register_expo_token(request_body: ExpoTokenRequest, request: Request):
         request_body.longitude,
         request.headers.get("user-agent"),
     )
+    if request_body.locations is not None:
+        await repository.save_expo_token_locations(
+            request_body.token,
+            [(point.latitude, point.longitude) for point in request_body.locations],
+        )
     return {"message": "Expo token saved"}
 
 

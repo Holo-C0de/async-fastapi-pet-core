@@ -166,15 +166,22 @@ export const api = {
     token: string,
     latitude?: number,
     longitude?: number,
+    locations?: { latitude: number; longitude: number }[],
   ): Promise<{ message: string }> {
     return jsonRequest<{ message: string }>('/api/push/expo-tokens', 'POST', {
       token,
       latitude,
       longitude,
+      // undefined — не трогаем сохранённые точки; [] — стереть их.
+      ...(locations !== undefined ? { locations } : {}),
     });
   },
 
   removeExpoToken(token: string): Promise<{ message: string }> {
     return jsonRequest<{ message: string }>('/api/push/expo-tokens/remove', 'POST', { token });
+  },
+
+  getStats(): Promise<{ found_count: number; active_count: number; active_radars: number }> {
+    return request<{ found_count: number; active_count: number; active_radars: number }>('/api/stats');
   },
 };

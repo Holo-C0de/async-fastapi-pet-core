@@ -13,11 +13,12 @@ import HomeScreen from './src/screens/HomeScreen';
 import CreatePetScreen from './src/screens/CreatePetScreen';
 import FirstAidScreen from './src/screens/FirstAidScreen';
 import LoginScreen from './src/screens/LoginScreen';
+import PushScreen from './src/screens/PushScreen';
 import { api, getStoredUser, getToken } from './src/lib/api';
 import { addNotificationResponseHandler } from './src/lib/push';
 import { Pet } from './src/types';
 
-type Screen = 'home' | 'login' | 'create' | 'firstaid' | 'detail';
+type Screen = 'home' | 'login' | 'create' | 'firstaid' | 'detail' | 'push';
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('home');
@@ -74,9 +75,14 @@ export default function App() {
           <Text style={styles.logo}>🐾 FoxTrail</Text>
         </TouchableOpacity>
         {userEmail !== null ? (
-          <TouchableOpacity onPress={handleLogout}>
-            <Text style={styles.headerLink}>Выйти</Text>
-          </TouchableOpacity>
+          <View style={styles.headerRight}>
+            <TouchableOpacity onPress={() => setScreen('push')}>
+              <Text style={styles.headerLink}>{'\ud83d\udd14'}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={handleLogout}>
+              <Text style={styles.headerLink}>Выйти</Text>
+            </TouchableOpacity>
+          </View>
         ) : (
           <TouchableOpacity onPress={() => setScreen('login')}>
             <Text style={styles.headerLink}>Войти</Text>
@@ -93,6 +99,7 @@ export default function App() {
             }}
             onOpenCreate={openCreate}
             onOpenFirstAid={() => setScreen('firstaid')}
+            onOpenPush={() => setScreen('push')}
           />
         )}
         {screen === 'login' && (
@@ -108,6 +115,7 @@ export default function App() {
           />
         )}
         {screen === 'firstaid' && <FirstAidScreen />}
+        {screen === 'push' && <PushScreen onBack={() => setScreen('home')} />}
         {screen === 'detail' && selectedPet !== null && (
           <DetailScreen pet={selectedPet} onBack={() => setScreen('home')} />
         )}
@@ -146,6 +154,7 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(39,48,63,0.6)',
   },
   logo: { color: '#fafafa', fontSize: 18, fontWeight: '800' },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   headerLink: { color: '#f97316', fontSize: 15, fontWeight: '600' },
   body: { flex: 1 },
   footer: {

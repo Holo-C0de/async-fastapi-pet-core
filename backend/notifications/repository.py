@@ -132,14 +132,56 @@ async def save_expo_token(
 
 
 async def unsubscribe_expo_token(token: str) -> bool:
+    async with database.pool.acquire() as connection:
+        async with connection.transaction():
+            result = await connection.execute(
+                """
+                UPDATE expo_push_tokens
+                SET is_active = FALSE, updated_at = NOW()
+                WHERE token = $1 AND is_active = TRUE;
+                """,
+                token,
+            )
+            await connection.execute(
+                "DELETE FROM expo_token_locations WHERE token=$1", token
+            )
+    return result != "UPDATE 0"
+
+
+async def save_expo_token_locations(token: str, locations: list[tuple[float, float]]) -> None:
+    """Полная замена набора точек радара для одного мобильного токена."""
+    async with database.pool.acquire() as connection:
+        async with connection.transaction():
+            await connection.execute(
+                "DELETE FROM expo_token_locations WHERE token=$1", token
+            )
+            if locations:
+                await connection.executemany(
+                    """INSERT INTO expo_token_locations (token, latitude, longitude)
+                       VALUES ($1, $2, $3) ON CONFLICT DO NOTHING""",
+                    [(token, latitude, longitude) for latitude, longitude in locations],
+                )
+
+
+async def delete_expo_token_locations(token: str) -> int:
+    """Удаление статичных точек радара (например, при переходе на динамическую геолокацию)."""
+    async with database.pool.acquire() as connection:
+        result = await connection.execute(
+            "DELETE FROM expo_token_locations WHERE token=$1", token
+        )
+    return int(result.split()[-1]) if result != "DELETE 0" else 0
+
+
+async def get_active_expo_token_locations() -> list[dict]:
     query = """
-        UPDATE expo_push_tokens
-        SET is_active = FALSE, updated_at = NOW()
-        WHERE token = $1 AND is_active = TRUE;
+        SELECT l.token, l.latitude, l.longitude
+        FROM expo_token_locations l
+        JOIN expo_push_tokens t ON t.token = l.token
+        WHERE t.is_active = TRUE;
     """
     async with database.pool.acquire() as connection:
-        result = await connection.execute(query, token)
-    return result != "UPDATE 0"
+        rows = await connection.fetch(query)
+    return [dict(row) for row in rows]
 
 
 async def subscription_state(endpoint: str) -> dict:
