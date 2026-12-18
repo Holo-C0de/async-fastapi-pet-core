@@ -251,4 +251,12 @@ export const api = {
   pushUnsubscribe(endpoint: string): Promise<{ message: string; disabled: boolean }> {
     return jsonRequest<{ message: string; disabled: boolean }>('/api/push/subscriptions', 'DELETE', { endpoint });
   },
+
+  pushUpdateLocation(endpoint: string, latitude: number, longitude: number): Promise<unknown> {
+    return jsonRequest<unknown>('/api/push/subscriptions/location', 'PATCH', { endpoint, latitude, longitude });
+  },
+
+  pushClearLocations(endpoint: string): Promise<{ message: string; removed: number }> {
+    return jsonRequest<{ message: string; removed: number }>('/api/push/subscriptions/locations', 'DELETE', { endpoint });
+  },
 };

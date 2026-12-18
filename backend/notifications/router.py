@@ -170,6 +170,20 @@ async def update_location(location: LocationRequest):
     return {"message": "Location saved"}
 
 
+@router.delete("/api/push/subscriptions/locations")
+async def clear_subscription_locations(subscription: UnsubscribeRequest):
+    """Стирание статичных точек радара (переход на динамическую геолокацию)."""
+    removed = await repository.delete_subscription_locations(subscription.endpoint)
+    return {"message": "Locations cleared", "removed": removed}
+
+
+@router.delete("/api/push/subscriptions/locations")
+async def clear_subscription_locations(subscription: UnsubscribeRequest):
+    """Стирание статичных точек радара (переход на динамическую геолокацию)."""
+    removed = await repository.delete_subscription_locations(subscription.endpoint)
+    return {"message": "Locations cleared", "removed": removed}
+
+
 @router.delete("/api/push/subscriptions")
 async def delete_subscription(subscription: UnsubscribeRequest):
     disabled = await repository.unsubscribe(subscription.endpoint)

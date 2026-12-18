@@ -34,6 +34,15 @@ async def save_subscription(
         )
 
 
+async def delete_subscription_locations(endpoint: str) -> int:
+    """Удаление статичных точек радара (например, при переходе на динамическую геолокацию)."""
+    async with database.pool.acquire() as connection:
+        result = await connection.execute(
+            "DELETE FROM push_subscription_locations WHERE endpoint=$1", endpoint
+        )
+    return int(result.split()[-1]) if result != "DELETE 0" else 0
+
+
 async def save_subscription_locations(endpoint: str, locations: list[tuple[float, float]]) -> None:
     """Полная замена набора точек радара для одной подписки браузера."""
     async with database.pool.acquire() as connection:
