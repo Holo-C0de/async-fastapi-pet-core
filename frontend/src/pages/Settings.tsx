@@ -5,7 +5,13 @@ import { useAuth } from '../auth/AuthContext';
 import LocationPointsEditor from '../components/LocationPointsEditor';
 import { useI18n } from '../lib/I18nProvider';
 import { LOCALES, LOCALE_NAMES, type Locale, type TranslationKey } from '../lib/i18n';
-import { disablePushNotifications, enablePushNotifications } from '../push';
+import {
+  disablePushNotifications,
+  enableDynamicPushNotifications,
+  enablePushNotifications,
+  startDynamicPushTracking,
+  stopDynamicPushTracking,
+} from '../push';
 import { getTheme, setTheme, type Theme } from '../lib/theme';
 import type { UserLocation } from '../types';
 
@@ -61,9 +67,10 @@ export default function Settings() {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pushEnabled, setPushEnabled] = useState(readPushFlag);
-  const [pushSource, setPushSource] = useState<'auto' | 'point'>(() =>
-    localStorage.getItem(PUSH_SOURCE_KEY) === 'point' ? 'point' : 'auto',
-  );
+  const [pushSource, setPushSource] = useState<'auto' | 'point' | 'dynamic'>(() => {
+    const stored = localStorage.getItem(PUSH_SOURCE_KEY);
+    return stored === 'point' || stored === 'dynamic' ? stored : 'auto';
+  });
   const [pushPoints, setPushPoints] = useState<UserLocation[]>(readPushPoints);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushMessage, setPushMessage] = useState<string | null>(null);
@@ -100,7 +107,15 @@ export default function Settings() {
     return () => clearTimeout(timer);
   }, [saved]);
 
-  async function activatePush(source: 'auto' | 'point', selected: UserLocation[]) {
+  // Динамический режим продолжается после перезагрузки страницы,
+  // пока включён радар и выбран этот источник.
+  useEffect(() => {
+    if (pushEnabled && pushSource === 'dynamic') {
+      startDynamicPushTracking().catch(() => undefined);
+    }
+  }, [pushEnabled, pushSource]);
+
+  async function activatePush(source: 'auto' | 'point' | 'dynamic', selected: UserLocation[]) {
     setPushBusy(true);
     setPushMessage(null);
     try {
@@ -110,6 +125,8 @@ export default function Settings() {
           undefined,
           selected.map((point) => ({ latitude: point.latitude, longitude: point.longitude })),
         );
+      } else if (source === 'dynamic') {
+        await enableDynamicPushNotifications();
       } else {
         await enablePushNotifications();
       }
@@ -160,7 +177,8 @@ export default function Settings() {
     await activatePush(pushSource, pushPoints);
   }
 
-  function handlePushSource(next: 'auto' | 'point') {
+  function handlePushSource(next: 'auto' | 'point' | 'dynamic') {
+    if (next !== 'dynamic') stopDynamicPushTracking();
     setPushSource(next);
     try {
       localStorage.setItem(PUSH_SOURCE_KEY, next);
@@ -283,7 +301,14 @@ export default function Settings() {
           <button type="button" onClick={() => handlePushSource('point')} className={`pill ${pushSource === 'point' ? 'pill-active' : 'pill-idle'}`}>
             {t('notifications.sourcePoints')}
           </button>
+          <button type="button" onClick={() => handlePushSource('dynamic')} className={`pill ${pushSource === 'dynamic' ? 'pill-active' : 'pill-idle'}`}>
+            {t('notifications.sourceDynamic')}
+          </button>
         </div>
+
+        {pushSource === 'dynamic' && (
+          <p className="mt-2 text-xs text-zinc-500">{t('notifications.dynamicHint')}</p>
+        )}
 
         {pushSource === 'point' && (
           points.length > 0 ? (
