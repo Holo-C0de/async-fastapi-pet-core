@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import * as Location from 'expo-location';
-import { AppState, Platform } from 'react-native';
+import * as TaskManager from 'expo-task-manager';
+import { Platform } from 'react-native';
 
 import { api } from './api';
 
@@ -35,10 +36,9 @@ export type PushSource = 'auto' | 'points' | 'dynamic';
 const DYNAMIC_MIN_DISTANCE_M = 300;
 const DYNAMIC_MAX_INTERVAL_MS = 10 * 60 * 1000;
 
-let dynamicWatcher: Location.LocationSubscription | null = null;
-let dynamicLastSent: PushPoint | null = null;
-let dynamicLastSentAt = 0;
-let appStateSubscription: { remove: () => void } | null = null;
+/** Имя фоновой задачи геолокации (работает даже когда приложение закрыто). */
+export const BACKGROUND_LOCATION_TASK = 'foxtrail-background-location';
+const DYNAMIC_LAST_SENT_KEY = 'dynamic_last_sent';
 
 async function getStoredToken(): Promise<string | null> {
   try {
@@ -107,8 +107,15 @@ export async function enablePushWithLocations(points: PushPoint[]): Promise<Push
   return enable({ locations: points });
 }
 
-/** Режим «Динамическая геолокация»: точка обновляется, пока приложение открыто. */
+/** Режим «Динамическая геолокация»: точка обновляется постоянно, даже когда приложение закрыто. */
 export async function enableDynamicPush(): Promise<PushRegistrationResult> {
+  // Разрешение на фоновую геолокацию запрашиваем ДО включения.
+  const background = await Location.requestBackgroundPermissionsAsync();
+  if (background.status !== 'granted') {
+    throw new Error(
+      'Для постоянного отслеживания разрешите доступ к геолокации «Всегда» в настройках системы.',
+    );
+  }
   const result = await enable();
   // Стираем статичные точки — экономим место в БД.
   const token = await getStoredToken();
@@ -129,64 +136,88 @@ function distanceBetweenM(a: PushPoint, b: PushPoint): number {
 }
 
 async function sendDynamicUpdate(coords: PushPoint): Promise<void> {
-  dynamicLastSent = coords;
-  dynamicLastSentAt = Date.now();
   const token = await getStoredToken();
-  if (!token) return;
+  const enabled = await isPushEnabled();
+  if (!token || !enabled) return;
   try {
+    await AsyncStorage.setItem(
+      DYNAMIC_LAST_SENT_KEY,
+      JSON.stringify({ ...coords, at: Date.now() }),
+    );
     await api.registerExpoToken(token, coords.latitude, coords.longitude);
   } catch {
     // Сеть недоступна — попробуем при следующем обновлении.
   }
 }
 
-/** Слежение за позицией, пока приложение открыто. */
+/**
+ * Фоновая задача геолокации: выполняется системой даже когда приложение закрыто.
+ * Обновляет координаты токена в БД по тем же правилам, что и на сайте
+ * (мин. 300 м смещения либо раз в 10 минут).
+ */
+TaskManager.defineTask(
+  BACKGROUND_LOCATION_TASK,
+  async (taskBody: TaskManager.TaskManagerTaskBody) => {
+    if (taskBody.error) return;
+    const data = taskBody.data as { locations?: Location.LocationObject[] } | undefined;
+    const locations = data?.locations;
+    if (!locations || locations.length === 0) return;
+    const position = locations[locations.length - 1];
+    const coords: PushPoint = {
+      latitude: position.coords.latitude,
+      longitude: position.coords.longitude,
+    };
+    let last: (PushPoint & { at: number }) | null = null;
+    try {
+      const raw = await AsyncStorage.getItem(DYNAMIC_LAST_SENT_KEY);
+      if (raw) last = JSON.parse(raw) as PushPoint & { at: number };
+    } catch {
+      last = null;
+    }
+    const moved = last ? distanceBetweenM(last, coords) : Infinity;
+    const elapsed = last ? Date.now() - last.at : Infinity;
+    if (!last || moved >= DYNAMIC_MIN_DISTANCE_M || elapsed >= DYNAMIC_MAX_INTERVAL_MS) {
+      await sendDynamicUpdate(coords);
+    }
+  },
+);
+
+/**
+ * Включает фоновое отслеживание геолокации (foreground service на Android).
+ * Работает и когда приложение свёрнуто, и когда полностью закрыто.
+ */
 export async function startDynamicTracking(): Promise<void> {
-  if (dynamicWatcher) return;
   const { status } = await Location.requestForegroundPermissionsAsync();
   if (status !== 'granted') throw new Error('Нет доступа к геолокации.');
-
-  // Свежая точка сразу при возврате в приложение.
-  appStateSubscription = AppState.addEventListener('change', (state) => {
-    if (state === 'active' && dynamicWatcher) {
-      void (async () => {
-        const coords = await getCurrentCoords();
-        if (coords) await sendDynamicUpdate(coords);
-      })();
-    }
-  });
-
-  dynamicWatcher = await Location.watchPositionAsync(
-    { accuracy: Location.Accuracy.Balanced, timeInterval: 30000, distanceInterval: 100 },
-    (position) => {
-      const coords: PushPoint = {
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude,
-      };
-      const now = Date.now();
-      const moved = dynamicLastSent ? distanceBetweenM(dynamicLastSent, coords) : Infinity;
-      if (!dynamicLastSent || moved >= DYNAMIC_MIN_DISTANCE_M || now - dynamicLastSentAt >= DYNAMIC_MAX_INTERVAL_MS) {
-        void sendDynamicUpdate(coords);
-      }
+  if (await Location.hasStartedLocationUpdatesAsync(BACKGROUND_LOCATION_TASK)) return;
+  await Location.startLocationUpdatesAsync(BACKGROUND_LOCATION_TASK, {
+    accuracy: Location.Accuracy.Balanced,
+    timeInterval: 30_000,
+    distanceInterval: 100,
+    pausesUpdatesAutomatically: false,
+    showsBackgroundLocationIndicator: true,
+    foregroundService: {
+      notificationTitle: 'FoxTrail: радар уведомлений',
+      notificationBody: 'Отслеживаем вашу геолокацию, чтобы присылать уведомления о питомцах рядом.',
+      notificationColor: '#f97316',
+      killServiceOnDestroy: false,
     },
-  );
+  });
 }
 
-export function stopDynamicTracking(): void {
-  if (dynamicWatcher) {
-    dynamicWatcher.remove();
-    dynamicWatcher = null;
+export async function stopDynamicTracking(): Promise<void> {
+  try {
+    if (await Location.hasStartedLocationUpdatesAsync(BACKGROUND_LOCATION_TASK)) {
+      await Location.stopLocationUpdatesAsync(BACKGROUND_LOCATION_TASK);
+    }
+  } catch {
+    // Задача уже остановлена или недоступна — не критично.
   }
-  if (appStateSubscription) {
-    appStateSubscription.remove();
-    appStateSubscription = null;
-  }
-  dynamicLastSent = null;
-  dynamicLastSentAt = 0;
+  await AsyncStorage.removeItem(DYNAMIC_LAST_SENT_KEY);
 }
 
 export async function disablePushNotifications(): Promise<void> {
-  stopDynamicTracking();
+  await stopDynamicTracking();
   const token = await getStoredToken();
   if (!token) return;
   await api.removeExpoToken(token);

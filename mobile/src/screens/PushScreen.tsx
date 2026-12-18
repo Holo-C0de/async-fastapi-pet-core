@@ -34,7 +34,7 @@ const SOURCES: { value: PushSource; label: string }[] = [
 const SOURCE_HINTS: Record<PushSource, string> = {
   auto: 'Радар следит за точкой, где вы включили уведомления.',
   points: 'Уведомления приходят, если питомец пропал рядом с любой из выбранных точек (до 6).',
-  dynamic: 'Точка обновляется автоматически, пока приложение открыто. Статичные точки при этом удаляются.',
+  dynamic: 'Отслеживание работает постоянно — даже когда приложение закрыто. Перед включением запросим разрешение на фоновую геолокацию («Всегда»). Статичные точки при этом удаляются.',
 };
 
 async function readPoints(): Promise<PushPoint[]> {
@@ -148,7 +148,7 @@ export default function PushScreen({ onBack }: { onBack: () => void }) {
   }
 
   async function handleSource(next: PushSource) {
-    if (next !== 'dynamic') stopDynamicTracking();
+    if (next !== 'dynamic') await stopDynamicTracking();
     setSource(next);
     await persist();
     if (enabled) await activate(next, points);
