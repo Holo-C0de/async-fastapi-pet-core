@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import jwt
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -141,14 +142,38 @@ async def subscribe(subscription: Subscription, request: Request):
     return {"message": "Subscription saved"}
 
 
+def _optional_user_id(request: Request) -> int | None:
+    """Извлекает user_id из Bearer-токена, если тот передан (иначе None)."""
+    auth = request.headers.get("authorization", "")
+    if not auth.lower().startswith("bearer "):
+        return None
+    token = auth.split(" ", 1)[1].strip()
+    secret = os.getenv("SECRET_KEY")
+    if not token or not secret:
+        return None
+    try:
+        payload = jwt.decode(token, secret, algorithms=["HS256"])
+        sub = str(payload.get("sub"))
+        if sub.startswith("user:"):
+            return int(sub.split(":", 1)[1])
+    except (jwt.PyJWTError, ValueError):
+        return None
+    return None
+
+
 @router.post("/api/push/expo-tokens", status_code=201)
 async def register_expo_token(request_body: ExpoTokenRequest, request: Request):
-    """Регистрация push-токена мобильного приложения (Expo/Android)."""
+    """Регистрация push-токена мобильного приложения (Expo/Android).
+
+    Если пользователь авторизован, токен привязывается к его аккаунту —
+    это позволяет слать адресные уведомления («возможно, нашёлся ваш питомец»).
+    """
     await repository.save_expo_token(
         request_body.token,
         request_body.latitude,
         request_body.longitude,
         request.headers.get("user-agent"),
+        _optional_user_id(request),
     )
     if request_body.locations is not None:
         await repository.save_expo_token_locations(

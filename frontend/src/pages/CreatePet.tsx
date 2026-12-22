@@ -8,6 +8,7 @@ import Spinner from '../components/Spinner';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../lib/I18nProvider';
 import { reverseGeocodeStreet } from '../lib/geo';
+import { speciesLabel } from '../lib/species';
 
 const DEFAULT_CENTER: [number, number] = [55.751244, 37.618423];
 
@@ -39,7 +40,7 @@ function MapController({ center }: { center: [number, number] }) {
 export default function CreatePet() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   const [searchParams] = useSearchParams();
   const initialType = searchParams.get('type') === 'found' ? 'found' : 'lost';
@@ -58,6 +59,8 @@ export default function CreatePet() {
 
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [aiChecking, setAiChecking] = useState(false);
+  const [aiHint, setAiHint] = useState<string | null>(null);
 
   const [sending, setSending] = useState(false);
   const [geoLoading, setGeoLoading] = useState(false);
@@ -66,6 +69,7 @@ export default function CreatePet() {
   const [mapCenter, setMapCenter] = useState<[number, number]>(DEFAULT_CENTER);
   const autoStreetRef = useRef<string | null>(null);
   const geocodeSeqRef = useRef(0);
+  const aiSeqRef = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -118,11 +122,37 @@ export default function CreatePet() {
     );
   }
 
-  function handlePhotoChange(e: ChangeEvent<HTMLInputElement>) {
+  async function handlePhotoChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0] ?? null;
     setPhoto(file);
+    setAiHint(null);
     if (photoPreview) URL.revokeObjectURL(photoPreview);
     setPhotoPreview(file ? URL.createObjectURL(file) : null);
+    if (!file) return;
+
+    // AI-проверка фото: не животное -> отклоняем, иначе автозаполнение вида/породы.
+    const seq = ++aiSeqRef.current;
+    setAiChecking(true);
+    try {
+      const analysis = await api.analyzePhoto(file);
+      if (seq !== aiSeqRef.current) return;
+      if (!analysis.animal) {
+        setPhoto(null);
+        if (photoPreview) URL.revokeObjectURL(photoPreview);
+        setPhotoPreview(null);
+        e.target.value = '';
+        setError(t('create.aiReject'));
+        return;
+      }
+      if (analysis.species && !species.trim()) setSpecies(analysis.species);
+      if (analysis.breed && !breed.trim()) setBreed(analysis.breed);
+      const kind = speciesLabel(analysis.species ?? '', locale);
+      setAiHint(t('create.aiSuggestion', { kind }));
+    } catch {
+      // AI недоступен (503 / сеть) — принимаем фото без проверки.
+    } finally {
+      if (seq === aiSeqRef.current) setAiChecking(false);
+    }
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -272,6 +302,8 @@ export default function CreatePet() {
           <div>
             <label className="label" htmlFor="pet-photo">{t('create.photo')}</label>
             <input id="pet-photo" type="file" accept="image/*" onChange={handlePhotoChange} className="block w-full cursor-pointer rounded-xl border border-dashed border-zinc-700 bg-[#161A23] px-4 py-3 text-sm text-zinc-400 transition-all duration-300 file:mr-4 file:rounded-lg file:border-0 file:bg-orange-600 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:border-amber-500 file:hover:bg-amber-500" />
+            {aiChecking && <p className="mt-2 text-xs text-zinc-400">🦊 {t('create.aiChecking')}</p>}
+            {!aiChecking && aiHint && <p className="mt-2 text-xs text-amber-400">{aiHint}</p>}
             {photoPreview && <img src={photoPreview} alt={t('create.previewAlt')} className="mt-3 h-40 w-full rounded-xl border border-zinc-800 object-cover" />}
           </div>
 

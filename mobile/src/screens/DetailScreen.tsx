@@ -197,7 +197,9 @@ export default function DetailScreen({ pet: initialPet, onBack }: DetailScreenPr
                       {match.breed ? ` · ${match.breed}` : ''}
                     </Text>
                     <Text style={styles.matchDistance}>
-                      ~{match.distance_km} км от места пропажи
+                      {typeof match.similarity === 'number'
+                        ? `Совпадение по фото: ${Math.round(match.similarity * 100)}%`
+                        : `~${match.distance_km ?? 0} км от места пропажи`}
                     </Text>
                   </View>
                   <TouchableOpacity

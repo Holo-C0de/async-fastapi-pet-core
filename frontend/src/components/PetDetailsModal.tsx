@@ -122,7 +122,11 @@ export default function PetDetailsModal({ pet: initialPet, onClose }: PetDetails
                       : <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-zinc-800 text-xl opacity-50">🐾</div>}
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-white">{match.name ?? '—'} <span className="text-xs font-normal text-zinc-400">{speciesLabel(match.species, locale)}{match.breed ? ` · ${match.breed}` : ''}</span></p>
-                      <p className="truncate text-xs text-zinc-400">{t('matches.kmAway', { km: String(match.distance_km) })}</p>
+                      <p className="truncate text-xs text-zinc-400">
+                        {typeof match.similarity === 'number'
+                          ? `${t('matches.similarity', { percent: String(Math.round(match.similarity * 100)) })}`
+                          : t('matches.kmAway', { km: String(match.distance_km ?? 0) })}
+                      </p>
                     </div>
                     <button type="button" onClick={() => void openMatch(match)} className="btn-ghost shrink-0 px-3 py-1.5 text-xs">{t('matches.open')}</button>
                   </div>

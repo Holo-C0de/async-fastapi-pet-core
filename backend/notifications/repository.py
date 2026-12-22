@@ -3,6 +3,16 @@ from datetime import datetime
 import database
 
 
+async def get_user_expo_tokens(user_id: int) -> list[str]:
+    """Expo-токены, привязанные к пользователю (для адресных уведомлений)."""
+    async with database.pool.acquire() as connection:
+        rows = await connection.fetch(
+            "SELECT token FROM expo_push_tokens WHERE user_id = $1 AND is_active = TRUE",
+            user_id,
+        )
+    return [row["token"] for row in rows]
+
+
 async def save_subscription(
     endpoint: str,
     p256dh: str,
@@ -116,19 +126,21 @@ async def save_expo_token(
     latitude: float | None = None,
     longitude: float | None = None,
     user_agent: str | None = None,
+    user_id: int | None = None,
 ) -> None:
     query = """
-        INSERT INTO expo_push_tokens (token, latitude, longitude, user_agent)
-        VALUES ($1, $2, $3, $4)
+        INSERT INTO expo_push_tokens (token, latitude, longitude, user_agent, user_id)
+        VALUES ($1, $2, $3, $4, $5)
         ON CONFLICT (token) DO UPDATE SET
             latitude = COALESCE(EXCLUDED.latitude, expo_push_tokens.latitude),
             longitude = COALESCE(EXCLUDED.longitude, expo_push_tokens.longitude),
             user_agent = COALESCE(EXCLUDED.user_agent, expo_push_tokens.user_agent),
+            user_id = COALESCE(EXCLUDED.user_id, expo_push_tokens.user_id),
             is_active = TRUE,
             updated_at = NOW();
     """
     async with database.pool.acquire() as connection:
-        await connection.execute(query, token, latitude, longitude, user_agent)
+        await connection.execute(query, token, latitude, longitude, user_agent, user_id)
 
 
 async def unsubscribe_expo_token(token: str) -> bool:
