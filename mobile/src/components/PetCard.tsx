@@ -123,7 +123,8 @@ export default function PetCard({ pet, onOpen }: PetCardProps) {
           </Text>
         ) : null}
 
-        <Text style={styles.datetime}>{formatDateTime(pet.published_at ?? pet.created_at)}</Text>
+        {/* Время отправки объявления на сайт, а не время одобрения модерацией. */}
+        <Text style={styles.datetime}>{formatDateTime(pet.created_at)}</Text>
       </TouchableOpacity>
 
       <View style={styles.actionsRow}>
