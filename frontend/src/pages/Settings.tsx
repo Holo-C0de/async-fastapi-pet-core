@@ -307,7 +307,12 @@ export default function Settings() {
         </div>
 
         {pushSource === 'dynamic' && (
-          <p className="mt-2 text-xs text-zinc-500">{t('notifications.dynamicHint')}</p>
+          <>
+            <p className="mt-2 text-xs text-zinc-500">{t('notifications.dynamicHint')}</p>
+            <p className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
+              {t('notifications.platformNotice')}
+            </p>
+          </>
         )}
 
         {pushSource === 'point' && (
