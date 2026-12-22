@@ -116,6 +116,33 @@ async def send_test_notification() -> dict:
     return report
 
 
+def _pet_summary(pet: dict | None) -> str:
+    """Короткое описание питомца для тела push: «Кот Барсик (Мейн-кун), ул. Ленина, 10»."""
+    if not pet:
+        return ""
+    parts: list[str] = []
+    species = (pet.get("species") or "").strip()
+    name = (pet.get("name") or "").strip()
+    if species or name:
+        who = " ".join(p for p in (species, name) if p)
+        parts.append(who)
+    breed = (pet.get("breed") or "").strip()
+    if breed:
+        parts.append(f"порода: {breed}")
+    street = (pet.get("street") or "").strip()
+    if street:
+        parts.append(street)
+    return ", ".join(parts)
+
+
+def _pet_image(pet: dict | None) -> str | None:
+    """Абсолютный URL фото питомца (Supabase Storage) или None."""
+    if not pet:
+        return None
+    photo = (pet.get("photo_url") or "").strip()
+    return photo if photo.startswith(("http://", "https://")) else None
+
+
 async def send_announcement(pet_id: int, latitude: float, longitude: float,
                             title: str, body: str, radius_m: int = 1000,
                             stage: int = 1) -> dict:
@@ -125,6 +152,12 @@ async def send_announcement(pet_id: int, latitude: float, longitude: float,
         return {"selected": 0, "sent": 0, "skipped": 0, "failed": 0, "paused": True}
 
     url = f"{frontend_url}/#/pets/{pet_id}" if frontend_url else "/"
+    # Rich push: фото и карточка питомца (кличка, вид, порода, улица).
+    pet = await repository.get_pet_push_info(pet_id)
+    image = _pet_image(pet)
+    summary = _pet_summary(pet)
+    if summary:
+        body = f"{body} {summary}"
     report = {"selected": 0, "sent": 0, "skipped": 0, "failed": 0}
 
     web_ready = (
@@ -150,7 +183,7 @@ async def send_announcement(pet_id: int, latitude: float, longitude: float,
             unique.setdefault(subscription["endpoint"], subscription)
         subscriptions = list(unique.values())
         report["selected"] += len(subscriptions)
-        web_report = await send_to_recipients(pet_id, subscriptions, title, body, url, stage)
+        web_report = await send_to_recipients(pet_id, subscriptions, title, body, url, stage, image)
         for key in ("sent", "skipped", "failed"):
             report[key] += web_report.get(key, 0)
         if web_report.get("paused"):
@@ -171,7 +204,7 @@ async def send_announcement(pet_id: int, latitude: float, longitude: float,
         unique_tokens.setdefault(row["token"], row)
     expo_recipients = list(unique_tokens.values())
     report["selected"] += len(expo_recipients)
-    expo_report = await send_to_expo_recipients(pet_id, expo_recipients, title, body, url, stage)
+    expo_report = await send_to_expo_recipients(pet_id, expo_recipients, title, body, url, stage, image)
     for key in ("sent", "skipped", "failed"):
         report[key] += expo_report.get(key, 0)
     if expo_report.get("paused"):
@@ -181,7 +214,8 @@ async def send_announcement(pet_id: int, latitude: float, longitude: float,
 
 
 async def send_to_expo_recipients(pet_id: int, recipients: list[dict], title: str,
-                                  body: str, url: str, stage: int = 1) -> dict:
+                                  body: str, url: str, stage: int = 1,
+                                  image: str | None = None) -> dict:
     report = {"selected": len(recipients), "sent": 0, "skipped": 0, "failed": 0}
     message = {
         "title": title,
@@ -189,6 +223,9 @@ async def send_to_expo_recipients(pet_id: int, recipients: list[dict], title: st
         "sound": "default",
         "data": {"url": url, "petId": pet_id},
     }
+    # richContent.image: Android показывает фото прямо в шторке уведомлений.
+    if image:
+        message["richContent"] = {"image": image}
     for row in recipients:
         if not await repository.pet_can_notify(pet_id):
             report["paused"] = True
@@ -222,9 +259,13 @@ async def send_to_expo_recipients(pet_id: int, recipients: list[dict], title: st
 
 
 async def send_to_recipients(pet_id: int, recipients: list[dict], title: str,
-                             body: str, url: str, stage: int = 1) -> dict:
+                             body: str, url: str, stage: int = 1,
+                             image: str | None = None) -> dict:
     report = {"selected": len(recipients), "sent": 0, "skipped": 0, "failed": 0}
-    payload = json.dumps({"title": title, "body": body, "url": url})
+    web_payload: dict = {"title": title, "body": body, "url": url, "petId": pet_id}
+    if image:
+        web_payload["image"] = image
+    payload = json.dumps(web_payload)
     claims_sub = os.getenv("VAPID_CLAIMS_SUB")
     if not claims_sub:
         raise RuntimeError("VAPID_CLAIMS_SUB is not set")
