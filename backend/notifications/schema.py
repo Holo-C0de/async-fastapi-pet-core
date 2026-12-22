@@ -43,6 +43,8 @@ CREATE TABLE IF NOT EXISTS expo_push_tokens (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+-- Привязка токена к аккаунту (для адресных уведомлений о совпадениях).
+ALTER TABLE expo_push_tokens ADD COLUMN IF NOT EXISTS user_id BIGINT;
 
 CREATE TABLE IF NOT EXISTS push_campaigns (
     pet_id INTEGER PRIMARY KEY REFERENCES lost_pets(id) ON DELETE CASCADE,

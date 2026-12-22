@@ -33,6 +33,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials  # <-- Д�
 from pydantic import WithJsonSchema
 from supabase import Client, create_client
 
+import ai
 import database
 from database import FurUpdate, ReportCreate, UserAuth, UserLocationsUpdate
 from notifications.router import router as notifications_router
@@ -296,6 +297,25 @@ async def lifespan(app: FastAPI):
             "ALTER TABLE fur_users ADD COLUMN IF NOT EXISTS locations JSONB"
             " NOT NULL DEFAULT '[]';"
         )
+        # AI: эмбеддинг фото для поиска «возможно, нашёлся ваш питомец».
+        await conn.execute(
+            "ALTER TABLE lost_pets ADD COLUMN IF NOT EXISTS photo_embedding JSONB;"
+        )
+        await conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS pet_matches (
+                id BIGSERIAL PRIMARY KEY,
+                lost_pet_id BIGINT NOT NULL REFERENCES lost_pets(id) ON DELETE CASCADE,
+                found_pet_id BIGINT NOT NULL REFERENCES lost_pets(id) ON DELETE CASCADE,
+                score REAL NOT NULL,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                UNIQUE (lost_pet_id, found_pet_id)
+            );
+            """
+        )
+        await conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_pet_matches_lost ON pet_matches (lost_pet_id);"
+        )
         # ОПТИМИЗАЦИЯ: индексы под частые фильтры списков и автоочистку.
         await conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_lost_pets_status_moderation"
@@ -504,7 +524,39 @@ async def get_my_pets(current_user: dict = Depends(get_current_user)):
             "SELECT * FROM lost_pets WHERE user_id = $1 ORDER BY id DESC;",
             current_user["id"],
         )
-    return [dict(row) for row in rows]
+        result = [dict(row) for row in rows]
+        # AI-совпадения: «возможно, нашёлся ваш питомец» (для баннеров в кабинете).
+        pet_ids = [row["id"] for row in rows]
+        if pet_ids:
+            match_rows = await conn.fetch(
+                """
+                SELECT m.lost_pet_id, m.score,
+                       p.id, p.name, p.species, p.breed, p.street,
+                       p.photo_url, p.report_type
+                FROM pet_matches m
+                JOIN lost_pets p ON p.id = m.found_pet_id
+                WHERE m.lost_pet_id = ANY($1::bigint[])
+                ORDER BY m.score DESC;
+                """,
+                pet_ids,
+            )
+            by_pet: dict[int, list[dict]] = {}
+            for m in match_rows:
+                by_pet.setdefault(m["lost_pet_id"], []).append(
+                    {
+                        "pet_id": m["id"],
+                        "name": m["name"],
+                        "species": m["species"],
+                        "breed": m["breed"],
+                        "street": m["street"],
+                        "photo_url": m["photo_url"],
+                        "report_type": m["report_type"],
+                        "similarity": round(float(m["score"]), 3),
+                    }
+                )
+            for item in result:
+                item["possible_matches"] = by_pet.get(item["id"], [])
+    return result
 
 
 @app.get("/api/species")
@@ -627,7 +679,159 @@ async def get_pet_matches(fur_id: int):
             pet["report_type"],
             pet["species"],
         )
-    return [dict(row) for row in rows]
+
+        # AI-совпадения по фото (CLIP) — приоритетнее гео-эвристики.
+        ai_rows = await conn.fetch(
+            """
+            SELECT p.id, p.name, p.species, p.breed, p.street, p.comment,
+                   p.photo_url, p.report_type, p.published_at, m.score AS similarity
+            FROM pet_matches m
+            JOIN lost_pets p
+              ON p.id = (CASE WHEN m.lost_pet_id = $1 THEN m.found_pet_id
+                              ELSE m.lost_pet_id END)
+            WHERE m.lost_pet_id = $1 OR m.found_pet_id = $1
+            ORDER BY m.score DESC
+            LIMIT 5;
+            """,
+            fur_id,
+        )
+    merged = []
+    seen = set()
+    for row in ai_rows:
+        item = dict(row)
+        item["similarity"] = round(float(row["similarity"]), 3)
+        seen.add(row["id"])
+        merged.append(item)
+    for row in rows:
+        if row["id"] not in seen:
+            merged.append(dict(row))
+    return merged
+
+
+# --- AI: валидация фото, автозаполнение вида/породы, «возможно, нашёлся ваш питомец» ---
+MATCH_THRESHOLD = float(os.getenv("MATCH_THRESHOLD", "0.80"))
+
+
+@app.post("/api/ai/analyze-photo")
+async def analyze_pet_photo(
+    photo: UploadImage = File(...),
+    current_user: dict = Depends(get_current_user),
+):
+    """Проверка фото (есть ли животное) и определение вида/породы для формы."""
+    if not ai.hf_enabled():
+        raise HTTPException(status_code=503, detail="AI-проверка не настроена на сервере")
+    data = await photo.read()
+    if not data:
+        raise HTTPException(status_code=422, detail="Пустой файл фото")
+    try:
+        return await asyncio.to_thread(ai.analyze_photo, data)
+    except ai.AIUnavailable:
+        raise HTTPException(status_code=503, detail="AI-сервис недоступен, попробуйте позже")
+
+
+async def notify_match_owner(owner_user_id, lost_pet_id, found_pet_id, score):
+    from notifications.service import send_match_notification
+
+    try:
+        await send_match_notification(owner_user_id, lost_pet_id, found_pet_id, score)
+    except Exception:
+        logger.exception("Не удалось отправить уведомление о совпадении фото")
+
+
+async def run_photo_matching(pet_id: int, image_bytes: bytes | None = None) -> None:
+    """
+    Считает эмбеддинг фото объявления и ищет совпадения lost<->found.
+    Совпадение: косинусная близость CLIP-эмбеддингов >= MATCH_THRESHOLD.
+    Владельцу «потеряшки» отправляется адресное push-уведомление.
+    Любая ошибка не влияет на основное объявление (фича необязательная).
+    """
+    if not ai.hf_enabled():
+        return
+    try:
+        async with database.pool.acquire() as conn:
+            pet = await conn.fetchrow(
+                "SELECT id, user_id, report_type, photo_url, photo_embedding"
+                " FROM lost_pets WHERE id = $1;",
+                pet_id,
+            )
+        if pet is None:
+            return
+
+        embedding = pet["photo_embedding"]
+        if embedding is None:
+            data = image_bytes
+            if data is None and pet["photo_url"]:
+                def _download(url: str) -> bytes:
+                    resp = requests.get(url, timeout=20)
+                    resp.raise_for_status()
+                    return resp.content
+
+                data = await asyncio.to_thread(_download, pet["photo_url"])
+            if not data:
+                return
+            embedding = await asyncio.to_thread(ai.photo_embedding, data)
+            if not embedding:
+                return
+            import json as _json
+
+            async with database.pool.acquire() as conn:
+                await conn.execute(
+                    "UPDATE lost_pets SET photo_embedding = $1::jsonb WHERE id = $2;",
+                    _json.dumps(embedding),
+                    pet_id,
+                )
+
+        opposite = "lost" if pet["report_type"] == "found" else "found"
+        async with database.pool.acquire() as conn:
+            candidates = await conn.fetch(
+                """
+                SELECT id, user_id, photo_embedding FROM lost_pets
+                WHERE report_type = $1
+                  AND status = 'active'
+                  AND moderation_status = 'approved'
+                  AND id <> $2
+                  AND photo_embedding IS NOT NULL
+                  AND (user_id IS NULL OR user_id IS DISTINCT FROM $3);
+                """,
+                opposite,
+                pet_id,
+                pet["user_id"],
+            )
+
+        for cand in candidates:
+            cand_emb = cand["photo_embedding"]
+            if not isinstance(cand_emb, list) or len(cand_emb) != ai.EMBEDDING_DIM:
+                continue
+            score = ai.cosine_similarity(embedding, cand_emb)
+            if score < MATCH_THRESHOLD:
+                continue
+            if pet["report_type"] == "found":
+                lost_id, found_id = cand["id"], pet_id
+            else:
+                lost_id, found_id = pet_id, cand["id"]
+            async with database.pool.acquire() as conn:
+                inserted = await conn.fetchval(
+                    """
+                    INSERT INTO pet_matches (lost_pet_id, found_pet_id, score)
+                    VALUES ($1, $2, $3)
+                    ON CONFLICT (lost_pet_id, found_pet_id) DO NOTHING
+                    RETURNING id;
+                    """,
+                    lost_id,
+                    found_id,
+                    score,
+                )
+            if inserted:
+                # Уведомляем владельца объявления «потерян» (нового или найденного).
+                if pet["report_type"] == "found":
+                    owner_user_id = cand["user_id"]
+                else:
+                    owner_user_id = pet["user_id"]
+                await notify_match_owner(owner_user_id, lost_id, found_id, score)
+    except ai.AIUnavailable:
+        logger.warning("AI недоступен, сопоставление фото пропущено (pet %s)", pet_id)
+    except Exception:
+        logger.exception("Ошибка сопоставления фото для pet %s", pet_id)
 
 
 def _upload_photo(file_name: str, file_bytes: bytes, content_type: str | None) -> str:
@@ -745,6 +949,25 @@ async def create_fur(
 
     initial_mod_status = "pending" if has_photo else "approved"
 
+    # AI-валидация фото и автозаполнение вида/породы (если HF_TOKEN настроен).
+    # Любая ошибка AI не блокирует создание объявления, кроме явного «на фото не животное».
+    if has_photo and ai.hf_enabled():
+        try:
+            analysis = await asyncio.to_thread(ai.analyze_photo, file_bytes)
+        except (ai.AIUnavailable, Exception):
+            logger.warning("AI-анализ фото не удался, объявление принимается без проверки")
+            analysis = None
+        if analysis and not analysis.get("animal"):
+            raise HTTPException(
+                status_code=400,
+                detail="На фото не распознано животное. Загрузите фотографию питомца.",
+            )
+        if analysis and analysis.get("animal"):
+            if not species.strip() and analysis.get("species"):
+                clean_species = analysis["species"]
+            if analysis.get("breed") and not (breed and breed.strip()):
+                breed_val = analysis["breed"]
+
     # ИСПРАВЛЕНИЕ: Вычисляем время публикации в Python, чтобы избежать ошибки типов в asyncpg
     published_at_val = (
         datetime.now(timezone.utc) if initial_mod_status == "approved" else None
@@ -805,6 +1028,8 @@ async def create_fur(
                     public_url,
                     pet_id,
                 )
+            # AI: эмбеддинг фото + поиск «возможно, нашёлся ваш питомец».
+            await run_photo_matching(pet_id, image_bytes=file_bytes)
         except Exception:
             # ИЗМЕНЕНО: logger.exception пишет полный traceback в журнал Render,
             # чтобы было видно точную причину ошибки загрузки фото.
@@ -1117,6 +1342,10 @@ async def admin_approve_pet(fur_id: int, admin: str = Depends(verify_admin_token
                 pet["published_at"],
                 connection=conn,
             )
+
+    if pet:
+        # AI-сопоставление фото в фоне, чтобы не тормозить редирект админа.
+        asyncio.create_task(run_photo_matching(fur_id))
 
     return RedirectResponse(url="/admin", status_code=303)
 

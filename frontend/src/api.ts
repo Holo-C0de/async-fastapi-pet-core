@@ -207,6 +207,12 @@ export const api = {
     return request<PetMatch[]>(`/api/pets/${id}/matches`);
   },
 
+  async analyzePhoto(file: File): Promise<{ animal: boolean; species?: string; species_label?: string; breed?: string; breed_raw?: string; confidence?: number }> {
+    const form = new FormData();
+    form.append('photo', file, file.name);
+    return request('/api/ai/analyze-photo', { method: 'POST', body: form });
+  },
+
   async createPet(payload: NewPetPayload): Promise<Pet> {
     const form = new FormData();
     if (payload.name) form.append('name', payload.name);
