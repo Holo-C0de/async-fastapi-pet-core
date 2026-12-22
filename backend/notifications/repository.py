@@ -247,6 +247,17 @@ async def pet_can_notify(pet_id: int) -> bool:
         )
 
 
+async def get_pet_push_info(pet_id: int) -> dict | None:
+    """Краткая карточка питомца для rich push: кличка, вид, порода, улица, фото."""
+    async with database.pool.acquire() as connection:
+        row = await connection.fetchrow(
+            """SELECT id, name, species, breed, street, photo_url
+               FROM lost_pets WHERE id=$1""",
+            pet_id,
+        )
+    return dict(row) if row else None
+
+
 async def add_campaign(pet_id, latitude, longitude, published_at, connection=None):
     if connection is None:
         async with database.pool.acquire() as connection:

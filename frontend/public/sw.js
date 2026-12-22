@@ -1,6 +1,20 @@
 self.addEventListener('push', (event) => {
   let data = {}; try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data ? event.data.text() : '' }; }
   const title = data.title || 'FoxTrail';
-  event.waitUntil(self.registration.showNotification(title, { body: data.body || 'Новое объявление', icon: '/vite.svg', badge: '/vite.svg' }));
+  const photo = typeof data.image === 'string' && data.image.startsWith('http') ? data.image : null;
+  event.waitUntil(self.registration.showNotification(title, {
+    body: data.body || 'Новое объявление',
+    // Иконка: фото питомца (мелкий круглый значок) или фирменная иконка FoxTrail.
+    icon: photo || '/icons/icon-192.png',
+    badge: '/icons/icon-192.png',
+    // Большая фотография питомца (Chrome/Android разворачивает её в шторке).
+    image: photo,
+    tag: data.petId ? 'pet-' + data.petId : undefined,
+    data: { url: data.url || '/' }
+  }));
 });
-self.addEventListener('notificationclick', (event) => { event.notification.close(); event.waitUntil(clients.openWindow('/')); });
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil(clients.openWindow(url));
+});
