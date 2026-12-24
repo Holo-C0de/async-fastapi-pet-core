@@ -8,6 +8,7 @@ import Home from './pages/Home';
 import LocationSetup from './pages/LocationSetup';
 import Login from './pages/Login';
 import MyPets from './pages/MyPets';
+import PetDetailsPage from './pages/PetDetailsPage';
 import Settings from './pages/Settings';
 import { I18nProvider, useI18n } from './lib/I18nProvider';
 import { applyTheme, getTheme } from './lib/theme';
@@ -36,6 +37,6 @@ export default function App() {
   }, []);
 
   return (
-    <I18nProvider><AuthProvider><BrowserRouter><div className="min-h-screen bg-[#12151C] font-sans text-zinc-100"><Navbar /><Routes><Route path="/" element={<Home />} /><Route path="/login" element={<Login />} /><Route path="/create" element={<RequireAuth><CreatePet /></RequireAuth>} /><Route path="/my-pets" element={<RequireAuth><MyPets /></RequireAuth>} /><Route path="/setup" element={<RequireAuth><LocationSetup /></RequireAuth>} /><Route path="/settings" element={<Settings />} /><Route path="*" element={<Navigate to="/" replace />} /></Routes><Footer /></div></BrowserRouter></AuthProvider></I18nProvider>
+    <I18nProvider><AuthProvider><BrowserRouter><div className="min-h-screen bg-[#12151C] font-sans text-zinc-100"><Navbar /><Routes><Route path="/" element={<Home />} /><Route path="/login" element={<Login />} /><Route path="/create" element={<RequireAuth><CreatePet /></RequireAuth>} /><Route path="/pets/:id" element={<PetDetailsPage />} /><Route path="/my-pets" element={<RequireAuth><MyPets /></RequireAuth>} /><Route path="/setup" element={<RequireAuth><LocationSetup /></RequireAuth>} /><Route path="/settings" element={<Settings />} /><Route path="*" element={<Navigate to="/" replace />} /></Routes><Footer /></div></BrowserRouter></AuthProvider></I18nProvider>
   );
 }

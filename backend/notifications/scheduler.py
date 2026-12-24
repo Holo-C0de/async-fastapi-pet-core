@@ -44,13 +44,13 @@ def current_stage(published_at, now):
 
 def _message(campaign) -> tuple[str, str]:
     if campaign["report_type"] == "found":
-        title = "FoxTrail: найден питомец"
+        title = "Питомец рядом: найден питомец"
         body = "Посмотрите объявление — возможно, вы можете помочь."
     elif campaign["stage_number"] > MAX_EXPANSION_STAGE:
         title = "Питомец всё ещё ищется"
         body = "Напоминаем о пропавшем питомце поблизости. Загляните в объявление."
     else:
-        title = "FoxTrail: пропал питомец"
+        title = "Питомец рядом: пропал питомец"
         body = "Посмотрите объявление — возможно, вы можете помочь."
     return title, body
 

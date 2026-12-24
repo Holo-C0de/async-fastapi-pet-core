@@ -145,7 +145,7 @@ export async function generatePetFlyer(pet: Pet): Promise<void> {
   const qrX = WIDTH - MARGIN - qrSize;
   const qrY = HEIGHT - 420;
   try {
-    const qrData = await QRCode.toDataURL(window.location.href, { width: 600, margin: 1 });
+    const qrData = await QRCode.toDataURL(`${window.location.origin}/pets/${pet.id}`, { width: 600, margin: 1 });
     const qrImg = await loadImage(qrData);
     if (qrImg) {
       ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
