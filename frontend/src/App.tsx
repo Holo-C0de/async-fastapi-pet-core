@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { AuthProvider, useAuth } from './auth/AuthContext';
@@ -12,7 +11,6 @@ import MyPets from './pages/MyPets';
 import PetDetailsPage from './pages/PetDetailsPage';
 import Settings from './pages/Settings';
 import { I18nProvider, useI18n } from './lib/I18nProvider';
-import { applyTheme, getTheme } from './lib/theme';
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { token } = useAuth();
@@ -33,10 +31,6 @@ function Footer() {
 }
 
 export default function App() {
-  useEffect(() => {
-    applyTheme(getTheme());
-  }, []);
-
   return (
     <I18nProvider><AuthProvider><BrowserRouter><div className="min-h-screen bg-[#12151C] font-sans text-zinc-100"><Navbar /><Routes><Route path="/" element={<Home />} /><Route path="/login" element={<Login />} /><Route path="/create" element={<RequireAuth><CreatePet /></RequireAuth>} /><Route path="/animal-control" element={<AnimalControlPage />} /><Route path="/pets/:id" element={<PetDetailsPage />} /><Route path="/my-pets" element={<RequireAuth><MyPets /></RequireAuth>} /><Route path="/setup" element={<RequireAuth><LocationSetup /></RequireAuth>} /><Route path="/settings" element={<Settings />} /><Route path="*" element={<Navigate to="/" replace />} /></Routes><Footer /></div></BrowserRouter></AuthProvider></I18nProvider>
   );

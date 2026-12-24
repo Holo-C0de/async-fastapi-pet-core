@@ -5,7 +5,7 @@ import { useI18n } from '../lib/I18nProvider';
 import { type TranslationKey } from '../lib/i18n';
 import { enablePushNotifications } from '../push';
 import FirstAidModal from './FirstAidModal';
-import FoxLogo from './FoxLogo';
+import SantaHatLogo from './SantaHatLogo';
 
 interface PushState { ok: boolean; text: string }
 
@@ -42,8 +42,8 @@ export default function Navbar() {
     <header className="sticky top-0 z-50 border-b border-zinc-800 bg-[#12151C]/85 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <Link to="/" className="flex items-center gap-2.5 transition-opacity duration-300 hover:opacity-80">
-          <FoxLogo className="h-9 w-9" />
-          <span className="text-lg font-extrabold tracking-tight text-white">Питомец <span className="text-amber-500">рядом</span></span>
+          <SantaHatLogo className="h-9 w-9" />
+          <span className="text-lg font-extrabold tracking-tight text-white">Питомец <span className="text-[#DC2626]">рядом</span></span>
         </Link>
         <nav className="flex items-center gap-2 sm:gap-4">
           <Link to="/" className="hidden text-sm font-semibold text-zinc-300 transition-colors duration-300 hover:text-amber-400 sm:block">{t('nav.ads')}</Link>

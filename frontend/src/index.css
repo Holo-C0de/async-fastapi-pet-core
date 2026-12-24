@@ -14,24 +14,25 @@ body,
 
 @layer base {
   body {
-    @apply bg-[#12151C] text-zinc-100 antialiased;
+    @apply bg-[#F8FAFC] text-[#0F172A] antialiased;
   }
   ::selection {
-    @apply bg-amber-500 text-zinc-950;
+    @apply bg-[#DC2626] text-white;
   }
 }
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-amber-500 to-orange-600
-      px-5 py-2.5 font-semibold text-white shadow-fox-soft transition-all duration-300
-      hover:-translate-y-0.5 hover:shadow-fox hover:brightness-110 active:translate-y-0 active:scale-95
+    color: #ffffff;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#DC2626] to-[#B91C1C]
+      px-5 py-2.5 font-semibold shadow-[0_10px_25px_rgba(220,38,38,0.25)] transition-all duration-300
+      hover:-translate-y-0.5 hover:brightness-110 active:translate-y-0 active:scale-95
       disabled:pointer-events-none disabled:opacity-50;
   }
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-700
-      px-5 py-2.5 font-semibold text-zinc-200 transition-all duration-300
-      hover:-translate-y-0.5 hover:border-amber-500 hover:text-amber-400
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F1F5F9]
+      px-5 py-2.5 font-semibold text-[#1E293B] transition-all duration-300
+      hover:-translate-y-0.5 hover:border-[#DC2626]/40 hover:text-[#DC2626]
       active:translate-y-0 active:scale-95 disabled:pointer-events-none disabled:opacity-50;
   }
   .pill {
@@ -39,34 +40,230 @@ body,
       transition-all duration-300;
   }
   .pill-active {
-    @apply border-amber-500 bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-fox-soft;
+    color: #ffffff;
+    @apply border-[#DC2626] bg-[#DC2626] shadow-[0_8px_20px_rgba(220,38,38,0.25)];
   }
   .pill-idle {
-    @apply border-zinc-700 bg-[#161A23] text-zinc-300 hover:border-amber-500
-      hover:text-amber-400;
+    @apply border-[#E2E8F0] bg-[#F1F5F9] text-[#475569] hover:border-[#DC2626]/40
+      hover:text-[#DC2626];
   }
   .input {
-    @apply w-full rounded-xl border border-zinc-700 bg-[#161A23] px-4 py-2.5 text-zinc-100
-      placeholder-zinc-500 outline-none transition-all duration-300
-      focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20;
+    @apply w-full rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-[#0F172A]
+      placeholder-[#94A3B8] outline-none transition-all duration-300
+      focus:border-[#DC2626] focus:ring-2 focus:ring-[#DC2626]/20;
   }
   .label {
-    @apply mb-1.5 block text-sm font-semibold text-zinc-300;
+    @apply mb-1.5 block text-sm font-semibold text-[#334155];
   }
   .alert-error {
-    @apply rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300;
+    @apply rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700;
   }
   .alert-success {
-    @apply rounded-xl border border-green-500/40 bg-green-500/10 px-4 py-3 text-sm text-green-300;
+    @apply rounded-xl border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-700;
   }
 }
 
-/* Glassmorphism-панель фильтров */
-.glass {
-  @apply border border-white/10 bg-white/5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur;
+/* ==================== СНЕЖНО-НОВОГОДНЯЯ СВЕТЛАЯ ТЕМА ====================
+   Структура компонентов не меняется: перекрываем унаследованные тёмные
+   утилиты (старая тёмная тема FoxTrail) новой светлой палитрой.
+   Палитра: фон #F8FAFC, карточки #FFFFFF, рамки #E2E8F0,
+   текст #0F172A / #64748B, акцент #DC2626, вторичные кнопки #F1F5F9. */
+
+/* --- Фоны --- */
+.bg-\[\#12151C\] {
+  background-color: #f8fafc !important;
+}
+.bg-\[\#12151C\]\/85 {
+  background-color: rgba(255, 255, 255, 0.9) !important;
+}
+.bg-\[\#12151C\]\/80 {
+  background-color: rgba(255, 255, 255, 0.88) !important;
+}
+.bg-\[\#1C212B\] {
+  background-color: #ffffff !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+.bg-\[\#1C212B\]\/80 {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+}
+.bg-\[\#161A23\] {
+  background-color: #ffffff !important;
+}
+.bg-\[\#232936\] {
+  background-color: #f1f5f9 !important;
+}
+.bg-zinc-800 {
+  background-color: #e2e8f0 !important;
+}
+.bg-zinc-700\/40 {
+  background-color: rgba(15, 23, 42, 0.05) !important;
+}
+.from-\[\#1C212B\] {
+  --tw-gradient-from: #ffffff var(--tw-gradient-from-position);
+}
+.to-\[\#12151C\] {
+  --tw-gradient-to: #eef2f7 var(--tw-gradient-to-position);
 }
 
-/* Пульс радара */
+/* --- Текст --- */
+.text-white {
+  color: #0f172a;
+}
+.text-zinc-100 {
+  color: #0f172a;
+}
+.text-zinc-200 {
+  color: #334155;
+}
+.text-zinc-300 {
+  color: #475569;
+}
+.text-zinc-400 {
+  color: #64748b;
+}
+.text-zinc-500 {
+  color: #64748b;
+}
+.text-\[\#8E96A4\] {
+  color: #64748b;
+}
+
+/* Белый текст возвращаем там, где он лежит на красном/тёмном фоне */
+.btn-primary.text-white,
+.pill-active.text-white {
+  color: #ffffff !important;
+}
+
+/* --- Красный акцент вместо оранжевого (кнопки, активные фильтры, ссылки) --- */
+.text-amber-300,
+.text-amber-400,
+.text-amber-500 {
+  color: #dc2626;
+}
+.hover\:text-amber-400:hover {
+  color: #b91c1c;
+}
+.bg-amber-500 {
+  background-color: #dc2626 !important;
+}
+.bg-amber-400 {
+  background-color: #dc2626 !important;
+}
+.bg-amber-500\/10 {
+  background-color: rgba(220, 38, 38, 0.1) !important;
+}
+.bg-amber-500\/15 {
+  background-color: #fee2e2 !important;
+}
+.border-amber-500 {
+  border-color: #dc2626;
+}
+.border-amber-500\/30,
+.border-amber-500\/40 {
+  border-color: rgba(220, 38, 38, 0.35);
+}
+.border-amber-500\/60 {
+  border-color: rgba(220, 38, 38, 0.5);
+}
+.hover\:border-amber-500:hover {
+  border-color: #dc2626;
+}
+.hover\:border-amber-500\/60:hover {
+  border-color: rgba(220, 38, 38, 0.5);
+}
+.from-amber-500 {
+  --tw-gradient-from: #dc2626 var(--tw-gradient-from-position);
+}
+.from-amber-400 {
+  --tw-gradient-from: #dc2626 var(--tw-gradient-from-position);
+}
+.to-orange-600 {
+  --tw-gradient-to: #b91c1c var(--tw-gradient-to-position);
+}
+.text-orange-600 {
+  color: #dc2626;
+}
+
+/* --- «Мягкие» статусы на светлом фоне --- */
+.text-green-400 {
+  color: #15803d;
+}
+.bg-green-500\/15 {
+  background-color: rgba(34, 197, 94, 0.12) !important;
+}
+.border-green-500\/40 {
+  border-color: rgba(22, 163, 74, 0.4);
+}
+.text-emerald-300 {
+  color: #047857;
+}
+.text-emerald-600 {
+  color: #047857;
+}
+.text-emerald-700 {
+  color: #065f46;
+}
+.text-red-300,
+.text-red-400 {
+  color: #dc2626;
+}
+.hover\:text-red-300:hover {
+  color: #b91c1c;
+}
+.hover\:bg-red-500\/20:hover {
+  background-color: rgba(220, 38, 38, 0.15) !important;
+}
+
+/* --- Первая помощь (rose) --- */
+.text-rose-300 {
+  color: #be123c;
+}
+.hover\:text-rose-300:hover {
+  color: #be123c;
+}
+.bg-rose-500\/10 {
+  background-color: rgba(225, 29, 72, 0.08) !important;
+}
+.hover\:bg-rose-500\/20:hover {
+  background-color: rgba(225, 29, 72, 0.15) !important;
+}
+.border-rose-500\/30,
+.border-rose-500\/40 {
+  border-color: rgba(225, 29, 72, 0.35);
+}
+.hover\:border-rose-400\/50:hover {
+  border-color: rgba(225, 29, 72, 0.45);
+}
+
+/* --- Границы --- */
+.border-zinc-800 {
+  border-color: #e2e8f0;
+}
+.border-zinc-800\/60 {
+  border-color: rgba(226, 232, 240, 0.9);
+}
+.border-zinc-700 {
+  border-color: #e2e8f0;
+}
+.hover\:border-zinc-700:hover {
+  border-color: #cbd5e1;
+}
+.border-white\/10 {
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+/* --- Стеклянная панель фильтров --- */
+.glass {
+  background: rgba(255, 255, 255, 0.82);
+  border-color: #e2e8f0;
+  box-shadow:
+    0 4px 24px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* --- Пульс радара --- */
 .radar-ring {
   animation: radar-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
@@ -82,13 +279,115 @@ body,
   }
 }
 
-/* Лёгкий 3D-наклон карточек при наведении */
+/* --- Лёгкий 3D-наклон карточек при наведении --- */
 .tilt-card {
   transform-style: preserve-3d;
   will-change: transform;
 }
 .tilt-card:hover {
   transform: perspective(900px) rotateX(2deg) rotateY(-2.5deg) translateY(-4px);
+}
+
+/* --- Курсор над картой: красный хвостик (преемник лисьего) --- */
+.fox-map-cursor {
+  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><path d='M8 29 C3 21 6 13 13 11 C19 9 24 7 25 3 C27 11 23 16 16 19 C12 21 12 25 14 29 Z' fill='%23DC2626' stroke='%230F172A' stroke-width='1.2'/><path d='M8 29 C10 27 11 25 11.5 23 L14 26 Z' fill='%23ffffff'/></svg>")
+    12 28, crosshair;
+}
+.fox-map-cursor .leaflet-container,
+.leaflet-container.fox-map-cursor {
+  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><path d='M8 29 C3 21 6 13 13 11 C19 9 24 7 25 3 C27 11 23 16 16 19 C12 21 12 25 14 29 Z' fill='%23DC2626' stroke='%230F172A' stroke-width='1.2'/><path d='M8 29 C10 27 11 25 11.5 23 L14 26 Z' fill='%23ffffff'/></svg>")
+    12 28, crosshair;
+}
+
+/* --- Leaflet в светлой теме --- */
+.leaflet-container {
+  background: #e8edf3;
+  font-family: inherit;
+}
+.leaflet-control-zoom a {
+  background: #ffffff !important;
+  color: #334155 !important;
+  border-color: #e2e8f0 !important;
+}
+.leaflet-control-zoom a:hover {
+  background: #f1f5f9 !important;
+}
+.leaflet-control-attribution {
+  background: rgba(255, 255, 255, 0.85) !important;
+  color: #64748b !important;
+}
+.leaflet-control-attribution a {
+  color: #475569 !important;
+}
+
+.leaflet-attribution-flag,
+.leaflet-control-attribution a[href="https://leafletjs.com"] {
+  display: none !important;
+}
+
+/* ==================== СНЕГ В HERO-БЛОКЕ ====================
+   Чистый CSS: две «шторки» точек через box-shadow, pointer-events: none,
+   снег не мешает нажимать на кнопки. */
+.snowfall {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 5;
+}
+.snowfall::before,
+.snowfall::after {
+  content: '';
+  position: absolute;
+  top: -24px;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: transparent;
+}
+.snowfall::before {
+  box-shadow:
+    60px 30px rgba(148, 163, 184, 0.55),
+    190px 140px rgba(148, 163, 184, 0.4),
+    320px 40px rgba(148, 163, 184, 0.5),
+    450px 180px rgba(148, 163, 184, 0.35),
+    580px 90px rgba(148, 163, 184, 0.5),
+    710px 220px rgba(148, 163, 184, 0.4),
+    840px 60px rgba(148, 163, 184, 0.55),
+    970px 160px rgba(148, 163, 184, 0.35),
+    1100px 120px rgba(148, 163, 184, 0.5),
+    1230px 240px rgba(148, 163, 184, 0.4),
+    130px 260px rgba(148, 163, 184, 0.45),
+    390px 300px rgba(148, 163, 184, 0.35),
+    650px 330px rgba(148, 163, 184, 0.5),
+    910px 290px rgba(148, 163, 184, 0.4),
+    1180px 320px rgba(148, 163, 184, 0.45);
+  animation: snow-fall 11s linear infinite;
+}
+.snowfall::after {
+  box-shadow:
+    20px 90px rgba(148, 163, 184, 0.35),
+    250px 200px rgba(148, 163, 184, 0.45),
+    500px 130px rgba(148, 163, 184, 0.35),
+    760px 260px rgba(148, 163, 184, 0.45),
+    1010px 180px rgba(148, 163, 184, 0.35),
+    1290px 260px rgba(148, 163, 184, 0.45),
+    350px 20px rgba(148, 163, 184, 0.4),
+    880px 20px rgba(148, 163, 184, 0.4),
+    1050px 340px rgba(148, 163, 184, 0.3),
+    90px 380px rgba(148, 163, 184, 0.35),
+    540px 380px rgba(148, 163, 184, 0.35);
+  animation: snow-fall 14s linear infinite;
+  animation-delay: -5s;
+  opacity: 0.8;
+}
+@keyframes snow-fall {
+  0% {
+    transform: translateY(-60px);
+  }
+  100% {
+    transform: translateY(640px);
+  }
 }
 
 /* Уважаем настройку «уменьшить движение» */
@@ -101,170 +400,9 @@ body,
   .tilt-card:hover {
     transform: none;
   }
-}
-
-/* ЛИСИЙ КУРСОР НАД КАРТОЙ: хвост лисы + fallback crosshair */
-.fox-map-cursor {
-  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><path d='M8 29 C3 21 6 13 13 11 C19 9 24 7 25 3 C27 11 23 16 16 19 C12 21 12 25 14 29 Z' fill='%23f97316' stroke='%2318181b' stroke-width='1.2'/><path d='M8 29 C10 27 11 25 11.5 23 L14 26 Z' fill='%23fafafa'/></svg>")
-    12 28, crosshair;
-}
-.fox-map-cursor .leaflet-container,
-.leaflet-container.fox-map-cursor {
-  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><path d='M8 29 C3 21 6 13 13 11 C19 9 24 7 25 3 C27 11 23 16 16 19 C12 21 12 25 14 29 Z' fill='%23f97316' stroke='%2318181b' stroke-width='1.2'/><path d='M8 29 C10 27 11 25 11.5 23 L14 26 Z' fill='%23fafafa'/></svg>")
-    12 28, crosshair;
-}
-
-/* Тёмная тема Leaflet */
-.leaflet-container {
-  background: #18181b;
-  font-family: inherit;
-}
-.leaflet-control-zoom a {
-  background: #27272a !important;
-  color: #f4f4f5 !important;
-  border-color: #3f3f46 !important;
-}
-.leaflet-control-zoom a:hover {
-  background: #3f3f46 !important;
-}
-.leaflet-control-attribution {
-  background: rgba(24, 24, 27, 0.8) !important;
-  color: #71717a !important;
-}
-.leaflet-control-attribution a {
-  color: #a1a1aa !important;
-}
-
-.leaflet-attribution-flag,
-.leaflet-control-attribution a[href="https://leafletjs.com"] {
-  display: none !important;
-}
-
-/* ==================== СВЕТЛАЯ ТЕМА ==================== */
-html.theme-light body {
-  background-color: #f5f6f8;
-  color: #27272a;
-}
-html.theme-light ::selection {
-  background-color: #f97316;
-  color: #ffffff;
-}
-
-/* Фоны */
-html.theme-light .bg-\[\#12151C\] {
-  background-color: #f5f6f8 !important;
-}
-html.theme-light .bg-\[\#12151C\]\/85 {
-  background-color: rgba(255, 255, 255, 0.88) !important;
-}
-html.theme-light .bg-\[\#12151C\]\/80 {
-  background-color: rgba(255, 255, 255, 0.85) !important;
-}
-html.theme-light .bg-\[\#1C212B\] {
-  background-color: #ffffff !important;
-}
-html.theme-light .bg-\[\#1C212B\]\/80 {
-  background-color: rgba(255, 255, 255, 0.85) !important;
-}
-html.theme-light .bg-\[\#161A23\] {
-  background-color: #ffffff !important;
-}
-html.theme-light .bg-\[\#232936\] {
-  background-color: #e8eaef !important;
-}
-html.theme-light .bg-zinc-800 {
-  background-color: #e5e7eb !important;
-}
-html.theme-light .bg-zinc-700\/40 {
-  background-color: rgba(24, 24, 27, 0.06) !important;
-}
-html.theme-light .from-\[\#1C212B\] {
-  --tw-gradient-from: #ffffff var(--tw-gradient-from-position);
-}
-html.theme-light .to-\[\#12151C\] {
-  --tw-gradient-to: #eef0f4 var(--tw-gradient-to-position);
-}
-
-/* Текст */
-html.theme-light .text-white {
-  color: #18181b;
-}
-html.theme-light .text-zinc-100 {
-  color: #27272a;
-}
-html.theme-light .text-zinc-200 {
-  color: #3f3f46;
-}
-html.theme-light .text-zinc-300 {
-  color: #52525b;
-}
-html.theme-light .text-zinc-400 {
-  color: #71717a;
-}
-html.theme-light .text-\[\#8E96A4\] {
-  color: #71717a;
-}
-html.theme-light .text-amber-300 {
-  color: #b45309;
-}
-html.theme-light .text-amber-400 {
-  color: #d97706;
-}
-html.theme-light .hover\:text-amber-400:hover {
-  color: #d97706;
-}
-
-/* Границы */
-html.theme-light .border-zinc-800 {
-  border-color: #e4e4e7;
-}
-html.theme-light .border-zinc-800\/60 {
-  border-color: rgba(228, 228, 231, 0.8);
-}
-html.theme-light .border-zinc-700 {
-  border-color: #d4d4d8;
-}
-html.theme-light .border-white\/10 {
-  border-color: rgba(24, 24, 27, 0.08);
-}
-
-/* Компонентные классы */
-html.theme-light .input {
-  background-color: #ffffff;
-  border-color: #d4d4d8;
-  color: #18181b;
-}
-html.theme-light .pill-idle {
-  background-color: #ffffff;
-  border-color: #d4d4d8;
-  color: #52525b;
-}
-html.theme-light .btn-ghost {
-  border-color: #d4d4d8;
-  color: #3f3f46;
-}
-html.theme-light .glass {
-  background: rgba(255, 255, 255, 0.75);
-  border-color: rgba(24, 24, 27, 0.08);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
-}
-
-/* Leaflet в светлой теме */
-html.theme-light .leaflet-container {
-  background: #e8eaef;
-}
-html.theme-light .leaflet-control-zoom a {
-  background: #ffffff !important;
-  color: #3f3f46 !important;
-  border-color: #e4e4e7 !important;
-}
-html.theme-light .leaflet-control-zoom a:hover {
-  background: #f4f4f5 !important;
-}
-html.theme-light .leaflet-control-attribution {
-  background: rgba(255, 255, 255, 0.85) !important;
-  color: #71717a !important;
-}
-html.theme-light .leaflet-control-attribution a {
-  color: #52525b !important;
+  .snowfall::before,
+  .snowfall::after {
+    animation: none;
+    opacity: 0;
+  }
 }

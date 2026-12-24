@@ -12,7 +12,6 @@ import {
   startDynamicPushTracking,
   stopDynamicPushTracking,
 } from '../push';
-import { getTheme, setTheme, type Theme } from '../lib/theme';
 import type { UserLocation } from '../types';
 
 const SAVED_LOCATIONS_KEY = 'user_saved_locations';
@@ -61,7 +60,6 @@ export default function Settings() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [theme, setThemeState] = useState<Theme>(() => getTheme());
   const [points, setPoints] = useState<UserLocation[]>(readSavedLocations);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -227,11 +225,6 @@ export default function Settings() {
     await activatePush('point', next);
   }
 
-  function switchTheme(next: Theme) {
-    setTheme(next);
-    setThemeState(next);
-  }
-
   async function saveLocations() {
     setSaving(true);
     setError(null);
@@ -260,22 +253,6 @@ export default function Settings() {
           <p className="mt-2 break-all text-zinc-200">{user.email}</p>
         </section>
       )}
-
-      <section className="mt-6 rounded-2xl border border-zinc-800 bg-[#1C212B] p-6">
-        <p className="text-xs font-bold uppercase tracking-wider text-[#8E96A4]">{t('settings.theme')}</p>
-        <div className="mt-3 flex gap-2">
-          {(['dark', 'light'] as const).map((th) => (
-            <button
-              key={th}
-              type="button"
-              onClick={() => switchTheme(th)}
-              className={`pill ${theme === th ? 'pill-active' : 'pill-idle'}`}
-            >
-              {th === 'dark' ? t('settings.themeDark') : t('settings.themeLight')}
-            </button>
-          ))}
-        </div>
-      </section>
 
       <section id="notifications" className="mt-6 scroll-mt-6 rounded-2xl border border-zinc-800 bg-[#1C212B] p-6">
         <p className="text-xs font-bold uppercase tracking-wider text-[#8E96A4]">{t('notifications.title')}</p>
