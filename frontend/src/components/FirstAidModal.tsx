@@ -187,6 +187,7 @@ export default function FirstAidModal({ onClose, initialMode = 'emergency' }: Fi
               {t('aid.createAd')}
             </button>
           </div>
+          <p className="text-center text-xs font-semibold text-rose-700">{t('aid.emergency')}</p>
           <p className="text-center text-[11.5px] leading-snug text-slate-400">{t('aid.sources')}</p>
         </footer>
       </div>
