@@ -12,6 +12,14 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Питомец рядом" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2" />
+    <script>
+      // Применяем сохранённую тему до первой отрисовки, чтобы не было вспышки
+      try {
+        var __t = localStorage.getItem('fur_theme');
+        if (__t === 'dark') document.documentElement.classList.add('theme-dark');
+        else if (__t === 'light') document.documentElement.classList.add('theme-light');
+      } catch (e) {}
+    </script>
     <title>Питомец рядом — поиск потерянных животных</title>
   </head>
   <body>

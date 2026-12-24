@@ -1,0 +1,298 @@
+/* ==================== СВЕТЛАЯ ТЕМА (классический стиль с лисой) ====================
+   Активируется классом html.theme-light (переключатель в настройках).
+   База — архивный last_st/theme-light.css + возврат оранжевых акцентов
+   и тёмных статусов поверх зимних переопределений index.css. */
+
+html.theme-light body {
+  background-color: #f5f6f8;
+  color: #27272a;
+}
+html.theme-light ::selection {
+  background-color: #f97316;
+  color: #ffffff;
+}
+
+/* Снег и зимний антураж — только в зимней теме */
+html.theme-light .snowfall {
+  display: none;
+}
+
+/* --- Фоны --- */
+html.theme-light .bg-\[\#12151C\] {
+  background-color: #f5f6f8 !important;
+  box-shadow: none;
+}
+html.theme-light .bg-\[\#12151C\]\/85 {
+  background-color: rgba(255, 255, 255, 0.88) !important;
+}
+html.theme-light .bg-\[\#12151C\]\/80 {
+  background-color: rgba(255, 255, 255, 0.85) !important;
+}
+html.theme-light .bg-\[\#1C212B\] {
+  background-color: #ffffff !important;
+  box-shadow: none;
+}
+html.theme-light .bg-\[\#1C212B\]\/80 {
+  background-color: rgba(255, 255, 255, 0.85) !important;
+}
+html.theme-light .bg-\[\#161A23\] {
+  background-color: #ffffff !important;
+}
+html.theme-light .bg-\[\#232936\] {
+  background-color: #e8eaef !important;
+}
+html.theme-light .bg-zinc-800 {
+  background-color: #e5e7eb !important;
+}
+html.theme-light .bg-zinc-700\/40 {
+  background-color: rgba(24, 24, 27, 0.06) !important;
+}
+html.theme-light .from-\[\#1C212B\] {
+  --tw-gradient-from: #ffffff var(--tw-gradient-from-position);
+}
+html.theme-light .to-\[\#12151C\] {
+  --tw-gradient-to: #eef0f4 var(--tw-gradient-to-position);
+}
+/* Hero-секция в зимней разметке получает светлый фон */
+html.theme-light .from-\[\#F0F9FF\] {
+  --tw-gradient-from: #f5f6f8 var(--tw-gradient-from-position);
+}
+html.theme-light .to-\[\#FFFFFF\] {
+  --tw-gradient-to: #eef0f4 var(--tw-gradient-to-position);
+}
+
+/* --- Текст --- */
+html.theme-light .text-white {
+  color: #18181b;
+}
+html.theme-light .text-zinc-100 {
+  color: #27272a;
+}
+html.theme-light .text-zinc-200 {
+  color: #3f3f46;
+}
+html.theme-light .text-zinc-300 {
+  color: #52525b;
+}
+html.theme-light .text-zinc-400 {
+  color: #71717a;
+}
+html.theme-light .text-zinc-500 {
+  color: #71717a;
+}
+html.theme-light .text-\[\#8E96A4\] {
+  color: #71717a;
+}
+html.theme-light .text-amber-300 {
+  color: #b45309;
+}
+html.theme-light .text-amber-400 {
+  color: #d97706;
+}
+html.theme-light .text-amber-500 {
+  color: #f59e0b;
+}
+html.theme-light .hover\:text-amber-400:hover {
+  color: #d97706;
+}
+
+/* --- Компонентные классы (оранжевый акцент, как раньше) --- */
+html.theme-light .btn-primary {
+  color: #ffffff;
+  background-image: linear-gradient(to bottom, #f59e0b, #ea580c);
+  border: none;
+  box-shadow: 0 10px 25px rgba(249, 115, 22, 0.25);
+}
+html.theme-light .btn-primary.text-white,
+html.theme-light .pill-active.text-white {
+  color: #ffffff !important;
+}
+html.theme-light .btn-ghost {
+  background-color: transparent;
+  border: 1px solid #d4d4d8;
+  color: #3f3f46;
+}
+html.theme-light .btn-ghost:hover {
+  border-color: #f59e0b;
+  color: #d97706;
+}
+html.theme-light .pill-active {
+  border: 1px solid #f59e0b;
+  background-image: linear-gradient(to right, #f59e0b, #ea580c);
+  color: #ffffff;
+  box-shadow: 0 10px 25px rgba(249, 115, 22, 0.25);
+}
+html.theme-light .pill-idle {
+  background-color: #ffffff;
+  border: 1px solid #d4d4d8;
+  color: #52525b;
+}
+html.theme-light .pill-idle:hover {
+  border-color: #f59e0b;
+  color: #d97706;
+}
+html.theme-light .input {
+  background-color: #ffffff;
+  border: 1px solid #d4d4d8;
+  color: #18181b;
+}
+html.theme-light .label {
+  color: #3f3f46;
+}
+html.theme-light .alert-error {
+  background-color: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #b91c1c;
+}
+html.theme-light .alert-success {
+  background-color: rgba(34, 197, 94, 0.08);
+  border: 1px solid rgba(34, 197, 94, 0.4);
+  color: #15803d;
+}
+html.theme-light .glass {
+  background: rgba(255, 255, 255, 0.75);
+  border-color: rgba(24, 24, 27, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+/* --- Оранжевый акцент (возврат с зимнего красного) --- */
+html.theme-light .bg-amber-500 {
+  background-color: #f59e0b !important;
+}
+html.theme-light .bg-amber-400 {
+  background-color: #fbbf24 !important;
+}
+html.theme-light .bg-amber-500\/10 {
+  background-color: rgba(245, 158, 11, 0.1) !important;
+}
+html.theme-light .bg-amber-500\/15 {
+  background-color: rgba(245, 158, 11, 0.15) !important;
+}
+html.theme-light .border-amber-500 {
+  border-color: #f59e0b;
+}
+html.theme-light .border-amber-500\/30 {
+  border-color: rgba(245, 158, 11, 0.3);
+}
+html.theme-light .border-amber-500\/40 {
+  border-color: rgba(245, 158, 11, 0.4);
+}
+html.theme-light .border-amber-500\/60 {
+  border-color: rgba(245, 158, 11, 0.6);
+}
+html.theme-light .hover\:border-amber-500:hover {
+  border-color: #f59e0b;
+}
+html.theme-light .hover\:border-amber-500\/60:hover {
+  border-color: rgba(245, 158, 11, 0.6);
+}
+html.theme-light .from-amber-500 {
+  --tw-gradient-from: #f59e0b var(--tw-gradient-from-position);
+}
+html.theme-light .from-amber-400 {
+  --tw-gradient-from: #fbbf24 var(--tw-gradient-from-position);
+}
+html.theme-light .to-orange-600 {
+  --tw-gradient-to: #ea580c var(--tw-gradient-to-position);
+}
+html.theme-light .text-orange-600 {
+  color: #ea580c;
+}
+
+/* --- Статусы (как в старой светлой теме) --- */
+html.theme-light .text-green-400 {
+  color: #16a34a;
+}
+html.theme-light .bg-green-500\/15 {
+  background-color: rgba(34, 197, 94, 0.12) !important;
+}
+html.theme-light .border-green-500\/40 {
+  border-color: rgba(22, 163, 74, 0.4);
+}
+html.theme-light .text-emerald-300 {
+  color: #059669;
+}
+html.theme-light .text-emerald-600 {
+  color: #059669;
+}
+html.theme-light .text-emerald-700 {
+  color: #047857;
+}
+html.theme-light .text-red-300 {
+  color: #dc2626;
+}
+html.theme-light .text-red-400 {
+  color: #dc2626;
+}
+html.theme-light .hover\:text-red-300:hover {
+  color: #b91c1c;
+}
+html.theme-light .hover\:bg-red-500\/20:hover {
+  background-color: rgba(220, 38, 38, 0.12) !important;
+}
+html.theme-light .text-rose-300 {
+  color: #be123c;
+}
+html.theme-light .hover\:text-rose-300:hover {
+  color: #be123c;
+}
+html.theme-light .bg-rose-500\/10 {
+  background-color: rgba(225, 29, 72, 0.08) !important;
+}
+html.theme-light .hover\:bg-rose-500\/20:hover {
+  background-color: rgba(225, 29, 72, 0.15) !important;
+}
+html.theme-light .border-rose-500\/30 {
+  border-color: rgba(225, 29, 72, 0.35);
+}
+html.theme-light .border-rose-500\/40 {
+  border-color: rgba(225, 29, 72, 0.4);
+}
+html.theme-light .hover\:border-rose-400\/50:hover {
+  border-color: rgba(225, 29, 72, 0.45);
+}
+
+/* --- Границы --- */
+html.theme-light .border-zinc-800 {
+  border-color: #e4e4e7;
+}
+html.theme-light .border-zinc-800\/60 {
+  border-color: rgba(228, 228, 231, 0.8);
+}
+html.theme-light .border-zinc-700 {
+  border-color: #d4d4d8;
+}
+html.theme-light .hover\:border-zinc-700:hover {
+  border-color: #a1a1aa;
+}
+html.theme-light .border-white\/10 {
+  border-color: rgba(24, 24, 27, 0.08);
+}
+
+/* --- Leaflet в светлой теме --- */
+html.theme-light .leaflet-container {
+  background: #e8eaef;
+}
+html.theme-light .leaflet-control-zoom a {
+  background: #ffffff !important;
+  color: #3f3f46 !important;
+  border-color: #e4e4e7 !important;
+}
+html.theme-light .leaflet-control-zoom a:hover {
+  background: #f4f4f5 !important;
+}
+html.theme-light .leaflet-control-attribution {
+  background: rgba(255, 255, 255, 0.85) !important;
+  color: #71717a !important;
+}
+html.theme-light .leaflet-control-attribution a {
+  color: #52525b !important;
+}
+
+/* --- Лисий курсор над картой (возвращается в светлой теме) --- */
+html.theme-light .fox-map-cursor,
+html.theme-light .fox-map-cursor .leaflet-container,
+html.theme-light .leaflet-container.fox-map-cursor {
+  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><path d='M8 29 C3 21 6 13 13 11 C19 9 24 7 25 3 C27 11 23 16 16 19 C12 21 12 25 14 29 Z' fill='%23f97316' stroke='%2318181b' stroke-width='1.2'/><path d='M8 29 C10 27 11 25 11.5 23 L14 26 Z' fill='%23fafafa'/></svg>")
+    12 28, crosshair;
+}

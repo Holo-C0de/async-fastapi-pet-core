@@ -1,0 +1,294 @@
+/* ==================== ТЁМНАЯ ТЕМА (классический стиль с лисой) ====================
+   Активируется классом html.theme-dark (переключатель в настройках).
+   Селекторы с префиксом html.theme-dark специфичнее зимних переопределений
+   из index.css и возвращают прежнюю тёмную палитру с оранжевым акцентом. */
+
+html.theme-dark body {
+  background-color: #12151c;
+  color: #f4f4f5;
+}
+html.theme-dark ::selection {
+  background-color: #f59e0b;
+  color: #18181b;
+}
+
+/* Снег и зимний антураж — только в зимней теме */
+html.theme-dark .snowfall {
+  display: none;
+}
+
+/* --- Компонентные классы в тёмной палитре --- */
+html.theme-dark .btn-primary {
+  color: #ffffff;
+  background-image: linear-gradient(to bottom, #f59e0b, #ea580c);
+  border: none;
+  box-shadow: 0 10px 25px rgba(249, 115, 22, 0.25);
+}
+html.theme-dark .btn-ghost {
+  background-color: transparent;
+  border: 1px solid #3f3f46;
+  color: #e4e4e7;
+}
+html.theme-dark .btn-ghost:hover {
+  border-color: #f59e0b;
+  color: #fbbf24;
+}
+html.theme-dark .pill-active {
+  border: 1px solid #f59e0b;
+  background-image: linear-gradient(to right, #f59e0b, #ea580c);
+  color: #ffffff;
+  box-shadow: 0 10px 25px rgba(249, 115, 22, 0.25);
+}
+html.theme-dark .pill-idle {
+  border: 1px solid #3f3f46;
+  background-color: #161a23;
+  color: #d4d4d8;
+}
+html.theme-dark .pill-idle:hover {
+  border-color: #f59e0b;
+  color: #fbbf24;
+}
+html.theme-dark .input {
+  background-color: #161a23;
+  border: 1px solid #3f3f46;
+  color: #f4f4f5;
+}
+html.theme-dark .label {
+  color: #d4d4d8;
+}
+html.theme-dark .alert-error {
+  background-color: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+}
+html.theme-dark .alert-success {
+  background-color: rgba(34, 197, 94, 0.1);
+  border: 1px solid rgba(34, 197, 94, 0.4);
+  color: #86efac;
+}
+html.theme-dark .glass {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* --- Фоны (возврат тёмных значений) --- */
+html.theme-dark .bg-\[\#12151C\] {
+  background-color: #12151c !important;
+  box-shadow: none;
+}
+html.theme-dark .bg-\[\#12151C\]\/85 {
+  background-color: rgba(18, 21, 28, 0.85) !important;
+}
+html.theme-dark .bg-\[\#12151C\]\/80 {
+  background-color: rgba(18, 21, 28, 0.8) !important;
+}
+html.theme-dark .bg-\[\#1C212B\] {
+  background-color: #1c212b !important;
+  box-shadow: none;
+}
+html.theme-dark .bg-\[\#1C212B\]\/80 {
+  background-color: rgba(28, 33, 43, 0.8) !important;
+}
+html.theme-dark .bg-\[\#161A23\] {
+  background-color: #161a23 !important;
+}
+html.theme-dark .bg-\[\#232936\] {
+  background-color: #232936 !important;
+}
+html.theme-dark .bg-zinc-800 {
+  background-color: #27272a !important;
+}
+html.theme-dark .bg-zinc-700\/40 {
+  background-color: rgba(63, 63, 70, 0.4) !important;
+}
+html.theme-dark .from-\[\#1C212B\] {
+  --tw-gradient-from: #1c212b var(--tw-gradient-from-position);
+}
+html.theme-dark .to-\[\#12151C\] {
+  --tw-gradient-to: #12151c var(--tw-gradient-to-position);
+}
+/* Hero-секция в зимней разметке получает тёмный фон */
+html.theme-dark .from-\[\#F0F9FF\] {
+  --tw-gradient-from: #12151c var(--tw-gradient-from-position);
+}
+html.theme-dark .to-\[\#FFFFFF\] {
+  --tw-gradient-to: #12151c var(--tw-gradient-to-position);
+}
+
+/* --- Текст --- */
+html.theme-dark .text-white {
+  color: #ffffff;
+}
+html.theme-dark .text-zinc-100 {
+  color: #f4f4f5;
+}
+html.theme-dark .text-zinc-200 {
+  color: #e4e4e7;
+}
+html.theme-dark .text-zinc-300 {
+  color: #d4d4d8;
+}
+html.theme-dark .text-zinc-400 {
+  color: #a1a1aa;
+}
+html.theme-dark .text-zinc-500 {
+  color: #71717a;
+}
+html.theme-dark .text-\[\#8E96A4\] {
+  color: #8e96a4;
+}
+
+/* --- Оранжевый акцент (как в старой тёмной теме) --- */
+html.theme-dark .text-amber-300 {
+  color: #fcd34d;
+}
+html.theme-dark .text-amber-400 {
+  color: #fbbf24;
+}
+html.theme-dark .text-amber-500 {
+  color: #f59e0b;
+}
+html.theme-dark .hover\:text-amber-400:hover {
+  color: #fbbf24;
+}
+html.theme-dark .bg-amber-500 {
+  background-color: #f59e0b !important;
+}
+html.theme-dark .bg-amber-400 {
+  background-color: #fbbf24 !important;
+}
+html.theme-dark .bg-amber-500\/10 {
+  background-color: rgba(245, 158, 11, 0.1) !important;
+}
+html.theme-dark .bg-amber-500\/15 {
+  background-color: rgba(245, 158, 11, 0.15) !important;
+}
+html.theme-dark .border-amber-500 {
+  border-color: #f59e0b;
+}
+html.theme-dark .border-amber-500\/30 {
+  border-color: rgba(245, 158, 11, 0.3);
+}
+html.theme-dark .border-amber-500\/40 {
+  border-color: rgba(245, 158, 11, 0.4);
+}
+html.theme-dark .border-amber-500\/60 {
+  border-color: rgba(245, 158, 11, 0.6);
+}
+html.theme-dark .hover\:border-amber-500:hover {
+  border-color: #f59e0b;
+}
+html.theme-dark .hover\:border-amber-500\/60:hover {
+  border-color: rgba(245, 158, 11, 0.6);
+}
+html.theme-dark .from-amber-500 {
+  --tw-gradient-from: #f59e0b var(--tw-gradient-from-position);
+}
+html.theme-dark .from-amber-400 {
+  --tw-gradient-from: #fbbf24 var(--tw-gradient-from-position);
+}
+html.theme-dark .to-orange-600 {
+  --tw-gradient-to: #ea580c var(--tw-gradient-to-position);
+}
+html.theme-dark .text-orange-600 {
+  color: #ea580c;
+}
+
+/* --- Статусы --- */
+html.theme-dark .text-green-400 {
+  color: #4ade80;
+}
+html.theme-dark .bg-green-500\/15 {
+  background-color: rgba(34, 197, 94, 0.15) !important;
+}
+html.theme-dark .border-green-500\/40 {
+  border-color: rgba(34, 197, 94, 0.4);
+}
+html.theme-dark .text-emerald-300 {
+  color: #6ee7b7;
+}
+html.theme-dark .text-emerald-600 {
+  color: #059669;
+}
+html.theme-dark .text-emerald-700 {
+  color: #047857;
+}
+html.theme-dark .text-red-300 {
+  color: #fca5a5;
+}
+html.theme-dark .text-red-400 {
+  color: #f87171;
+}
+html.theme-dark .hover\:text-red-300:hover {
+  color: #fca5a5;
+}
+html.theme-dark .hover\:bg-red-500\/20:hover {
+  background-color: rgba(239, 68, 68, 0.2) !important;
+}
+html.theme-dark .text-rose-300 {
+  color: #fda4af;
+}
+html.theme-dark .hover\:text-rose-300:hover {
+  color: #fda4af;
+}
+html.theme-dark .bg-rose-500\/10 {
+  background-color: rgba(244, 63, 94, 0.1) !important;
+}
+html.theme-dark .hover\:bg-rose-500\/20:hover {
+  background-color: rgba(244, 63, 94, 0.2) !important;
+}
+html.theme-dark .border-rose-500\/30 {
+  border-color: rgba(244, 63, 94, 0.3);
+}
+html.theme-dark .border-rose-500\/40 {
+  border-color: rgba(244, 63, 94, 0.4);
+}
+html.theme-dark .hover\:border-rose-400\/50:hover {
+  border-color: rgba(251, 113, 133, 0.5);
+}
+
+/* --- Границы --- */
+html.theme-dark .border-zinc-800 {
+  border-color: #27272a;
+}
+html.theme-dark .border-zinc-800\/60 {
+  border-color: rgba(39, 39, 42, 0.6);
+}
+html.theme-dark .border-zinc-700 {
+  border-color: #3f3f46;
+}
+html.theme-dark .hover\:border-zinc-700:hover {
+  border-color: #52525b;
+}
+html.theme-dark .border-white\/10 {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+/* --- Leaflet в тёмной теме --- */
+html.theme-dark .leaflet-container {
+  background: #18181b;
+}
+html.theme-dark .leaflet-control-zoom a {
+  background: #27272a !important;
+  color: #f4f4f5 !important;
+  border-color: #3f3f46 !important;
+}
+html.theme-dark .leaflet-control-zoom a:hover {
+  background: #3f3f46 !important;
+}
+html.theme-dark .leaflet-control-attribution {
+  background: rgba(24, 24, 27, 0.8) !important;
+  color: #71717a !important;
+}
+html.theme-dark .leaflet-control-attribution a {
+  color: #a1a1aa !important;
+}
+
+/* --- Лисий курсор над картой (возвращается в тёмной теме) --- */
+html.theme-dark .fox-map-cursor,
+html.theme-dark .fox-map-cursor .leaflet-container,
+html.theme-dark .leaflet-container.fox-map-cursor {
+  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><path d='M8 29 C3 21 6 13 13 11 C19 9 24 7 25 3 C27 11 23 16 16 19 C12 21 12 25 14 29 Z' fill='%23f97316' stroke='%2318181b' stroke-width='1.2'/><path d='M8 29 C10 27 11 25 11.5 23 L14 26 Z' fill='%23fafafa'/></svg>")
+    12 28, crosshair;
+}
