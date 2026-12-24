@@ -4,7 +4,7 @@ import { api } from '../api';
 import { useAuth } from '../auth/AuthContext';
 import LocationPointsEditor from '../components/LocationPointsEditor';
 import SantaHatLogo from '../components/SantaHatLogo';
-import FoxLogo from '../components/FoxLogo';
+import Fox3D from '../components/Fox3D';
 import { useTheme } from '../lib/ThemeContext';
 import { useI18n } from '../lib/I18nProvider';
 import type { UserLocation } from '../types';
@@ -36,7 +36,7 @@ export default function LocationSetup() {
       <div className="flex flex-col items-center text-center">
         {theme === 'winter'
           ? <SantaHatLogo className="h-16 w-16 drop-shadow-[0_10px_30px_rgba(225,29,72,0.3)]" />
-          : <FoxLogo className="h-16 w-16 drop-shadow-[0_10px_30px_rgba(249,115,22,0.3)]" />}
+          : <Fox3D santa={theme === 'dark-ny' || theme === 'light-ny'} className="h-16 w-16 drop-shadow-[0_10px_30px_rgba(249,115,22,0.3)]" />}
         <h1 className="mt-4 text-3xl font-extrabold text-white">{t('setup.title')}</h1>
         <p className="mt-2 max-w-md text-sm text-zinc-300">{t('setup.subtitle')}</p>
       </div>

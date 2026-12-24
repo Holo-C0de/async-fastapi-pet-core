@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError, api } from '../api';
 
-import HeroFox from '../components/HeroFox';
+import Fox3D from '../components/Fox3D';
 import PetCard from '../components/PetCard';
 import PetsMap from '../components/PetsMap';
 import { useI18n } from '../lib/I18nProvider';
@@ -42,6 +42,7 @@ export default function Home() {
   const { t, locale } = useI18n();
   const { theme } = useTheme();
   const winter = theme === 'winter';
+  const ny = theme === 'dark-ny' || theme === 'light-ny';
   const [speciesList, setSpeciesList] = useState<string[]>([]);
   const [activeSpecies, setActiveSpecies] = useState<string | null>(null);
   const [timeFilter, setTimeFilter] = useState<TimeFilterValue>('all');
@@ -123,10 +124,10 @@ export default function Home() {
           <>
             <div aria-hidden="true" className="pointer-events-none absolute -left-28 -top-28 h-96 w-96 rounded-full bg-[#BAE6FD]/45 blur-3xl" />
             <div aria-hidden="true" className="pointer-events-none absolute -right-24 top-8 h-80 w-80 rounded-full bg-[#FBCFE8]/45 blur-3xl" />
-            <div className="snowfall" aria-hidden="true" />
           </>
         )}
-        <div className={`mx-auto flex max-w-7xl items-center gap-6 px-4 py-8 sm:px-6 md:py-12 ${winter ? 'flex-row-reverse' : ''}`}>
+        {(winter || ny) && <div className="snowfall" aria-hidden="true" />}
+        <div className={`mx-auto flex max-w-7xl items-center gap-6 px-4 py-8 sm:px-6 md:py-12 ${winter || ny ? 'flex-row-reverse' : ''}`}>
           <div className="animate-fade-up min-w-0 flex-1">
             {winter ? (
               <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#FDE68A] bg-[#FEF3C7] px-3 py-1 text-xs font-semibold text-[#B45309] shadow-[0_4px_14px_rgba(180,83,9,0.12)]">
@@ -136,7 +137,7 @@ export default function Home() {
                 {t('hero.badge')}
               </div>
             ) : (
-              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-400">
+              <div className="hero-badge mb-3 inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-400">
                 <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden="true" />
                 {t('hero.badge')}
               </div>
@@ -144,7 +145,7 @@ export default function Home() {
 
             <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
               {t('hero.title')} <br className="hidden sm:block" />
-              <span className={winter ? 'bg-gradient-to-r from-[#E11D48] to-[#9F1239] bg-clip-text text-transparent' : 'text-amber-400'}>
+              <span className={winter ? 'bg-gradient-to-r from-[#E11D48] to-[#9F1239] bg-clip-text text-transparent' : ny ? (theme === 'dark-ny' ? 'text-[#FB7185]' : 'text-[#BE123C]') : 'text-amber-400'}>
                 {t('hero.titleAccent')}
               </span>
             </h1>
@@ -198,7 +199,7 @@ export default function Home() {
                 </div>
               </>
             ) : (
-              <HeroFox className="animate-float-3d relative block w-72 lg:w-96 drop-shadow-2xl" />
+              <Fox3D santa={ny} className="animate-float-3d relative block w-64 lg:w-80 drop-shadow-2xl" />
             )}
           </div>
         </div>
