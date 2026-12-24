@@ -61,39 +61,6 @@ def _send_expo(token: str, message: dict) -> str:
     raise ValueError(f"Expo push error: {error}")
 
 
-async def send_match_notification(
-    owner_user_id: int | None, lost_pet_id: int, found_pet_id: int, score: float
-) -> int:
-    """
-    Адресное уведомление владельцу потеряшки: «возможно, нашёлся ваш питомец».
-    Отправляется на привязанные expo-токены (user_id). Возвращает число доставок.
-    """
-    if not owner_user_id:
-        return 0
-    tokens = await repository.get_user_expo_tokens(owner_user_id)
-    if not tokens:
-        return 0
-    frontend_url = os.getenv("FRONTEND_URL", "").rstrip("/")
-    url = f"{frontend_url}/#/pets/{found_pet_id}" if frontend_url else "/"
-    message = {
-        "title": "Питомец рядом: возможно, нашёлся ваш питомец!",
-        "body": f"Появилось объявление «найден», похожее на ваше (совпадение {int(score * 100)}%). Проверьте карточку.",
-        "sound": "default",
-        "data": {"url": url, "petId": found_pet_id},
-    }
-    sent = 0
-    for token in tokens:
-        try:
-            status = await asyncio.to_thread(_send_expo, token, message)
-            if status == "unregistered":
-                await repository.unsubscribe_expo_token(token)
-            else:
-                sent += 1
-        except (OSError, ValueError, KeyError):
-            continue
-    return sent
-
-
 async def send_test_notification() -> dict:
     claims_sub = os.getenv("VAPID_CLAIMS_SUB")
     if not claims_sub:
