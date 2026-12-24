@@ -59,7 +59,7 @@ export default function LoginScreen({ onAuthenticated, onBack }: LoginScreenProp
         autoCapitalize="none"
         keyboardType="email-address"
         placeholder="you@example.com"
-        placeholderTextColor="#71717a"
+        placeholderTextColor="#64748B"
       />
 
       <Text style={styles.label}>Пароль</Text>
@@ -69,14 +69,14 @@ export default function LoginScreen({ onAuthenticated, onBack }: LoginScreenProp
         onChangeText={setPassword}
         secureTextEntry
         placeholder="••••••••"
-        placeholderTextColor="#71717a"
+        placeholderTextColor="#64748B"
       />
 
       {error !== null && <Text style={styles.error}>{error}</Text>}
 
       <TouchableOpacity style={styles.primaryButton} onPress={submit} disabled={loading}>
         {loading ? (
-          <ActivityIndicator color="#12151c" />
+          <ActivityIndicator color="#F8FAFC" />
         ) : (
           <Text style={styles.primaryButtonText}>
             {mode === 'login' ? 'Войти' : 'Создать аккаунт'}
@@ -94,17 +94,17 @@ export default function LoginScreen({ onAuthenticated, onBack }: LoginScreenProp
       </TouchableOpacity>
 
       <TouchableOpacity onPress={onBack} style={styles.linkButton}>
-        <Text style={[styles.linkText, { color: '#a1a1aa' }]}>Назад к объявлениям</Text>
+        <Text style={[styles.linkText, { color: '#64748B' }]}>Назад к объявлениям</Text>
       </TouchableOpacity>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#12151c', padding: 24, justifyContent: 'center' },
-  title: { color: '#fafafa', fontSize: 28, fontWeight: '800', marginBottom: 24 },
+  container: { flex: 1, backgroundColor: '#F8FAFC', padding: 24, justifyContent: 'center' },
+  title: { color: '#0F172A', fontSize: 28, fontWeight: '800', marginBottom: 24 },
   label: {
-    color: '#8E96A4',
+    color: '#64748B',
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 1,
@@ -112,25 +112,25 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   input: {
-    backgroundColor: '#1c212b',
+    backgroundColor: '#FFFFFF',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#3f3f46',
+    borderColor: '#E2E8F0',
     paddingHorizontal: 14,
     paddingVertical: 12,
-    color: '#fafafa',
+    color: '#0F172A',
     marginBottom: 16,
     fontSize: 16,
   },
-  error: { color: '#f87171', marginBottom: 12 },
+  error: { color: '#B91C1C', marginBottom: 12 },
   primaryButton: {
-    backgroundColor: '#f97316',
+    backgroundColor: '#E11D48',
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 8,
   },
-  primaryButtonText: { color: '#12151c', fontWeight: '700', fontSize: 16 },
+  primaryButtonText: { color: '#F8FAFC', fontWeight: '700', fontSize: 16 },
   linkButton: { marginTop: 16, alignItems: 'center' },
-  linkText: { color: '#f97316', fontSize: 14 },
+  linkText: { color: '#E11D48', fontSize: 14 },
 });

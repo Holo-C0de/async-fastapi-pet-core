@@ -19,7 +19,7 @@ const MAP_HTML = (lat: number, lng: number, hasMarker: boolean) => `
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     html, body, #map { height: 100%; margin: 0; }
-    #map { background: #1c212b; }
+    #map { background: #FFFFFF; }
     .leaflet-attribution-flag,
     .leaflet-control-attribution a[href="https://leafletjs.com"] { display: none !important; }
   </style>
@@ -98,5 +98,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
-  overlayText: { color: '#fafafa', fontSize: 12 },
+  overlayText: { color: '#0F172A', fontSize: 12 },
 });
