@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError, api } from '../api';
-import HeroFox from '../components/HeroFox';
+
 import PetCard from '../components/PetCard';
 import PetsMap from '../components/PetsMap';
 import { useI18n } from '../lib/I18nProvider';
@@ -114,6 +114,7 @@ export default function Home() {
     <main>
       {/* HERO */}
       <section className="relative overflow-hidden border-b border-zinc-800/60">
+        <div className="snowfall" aria-hidden="true" />
         <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 py-8 sm:px-6 md:py-12">
           <div className="animate-fade-up min-w-0 flex-1">
             <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300">
@@ -126,7 +127,7 @@ export default function Home() {
 
             <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
               {t('hero.title')} <br className="hidden sm:block" />
-              <span className="bg-gradient-to-r from-amber-400 to-orange-600 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-[#DC2626] to-[#B91C1C] bg-clip-text text-transparent">
                 {t('hero.titleAccent')}
               </span>
             </h1>
@@ -172,8 +173,8 @@ export default function Home() {
           </div>
 
           <div className="relative hidden shrink-0 self-center md:block">
-            <div className="absolute inset-0 scale-125 rounded-full bg-amber-500/15 blur-3xl" />
-            <HeroFox className="relative w-56 animate-float-3d lg:w-72" />
+            <div className="absolute inset-0 scale-125 rounded-full bg-[#DC2626]/10 blur-3xl" />
+            <img src="/puppy-santa.png" alt="Щенок в новогодней шапке Санты" className="relative w-56 animate-float-3d lg:w-72" />
           </div>
         </div>
       </section>
