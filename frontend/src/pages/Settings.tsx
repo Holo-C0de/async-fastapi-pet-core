@@ -65,6 +65,8 @@ export default function Settings() {
     winter: 'settings.themeWinter',
     dark: 'settings.themeDark',
     light: 'settings.themeLight',
+    'dark-ny': 'settings.themeDarkNy',
+    'light-ny': 'settings.themeLightNy',
   };
   const navigate = useNavigate();
   const location = useLocation();
