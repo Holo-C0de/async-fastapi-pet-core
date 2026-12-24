@@ -1,6 +1,6 @@
 {
-  "name": "FoxTrail",
-  "short_name": "FoxTrail",
+  "name": "Питомец рядом",
+  "short_name": "Питомец рядом",
   "description": "Поиск потерявшихся и найденных животных рядом с вами",
   "lang": "ru",
   "start_url": "/",

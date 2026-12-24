@@ -38,13 +38,13 @@ const ru = {
   'nav.login': 'Войти',
   'nav.logout': 'Выйти',
   'common.error': 'Ошибка',
-  'footer.project': 'FoxTrail — городской сервис поиска питомцев',
+  'footer.project': 'Питомец рядом — городской сервис поиска питомцев',
   'footer.firstAidGuide': 'Памятка первой помощи',
   'hero.badge': 'Быстрый поиск и спасение питомцев',
   'hero.title': 'Потерялся питомец?',
   'hero.titleAccent': 'Мы поможем найти.',
   'hero.subtitle':
-    'Народные объявления и гео-оповещения для поиска любых животных — от кошек и собак до экзотических лис. Экспертные инструкции по безопасной поимке и первой помощи.',
+    'Удобное размещение объявления о пропаже питомца и гео-оповещения для поиска любых животных — от кошек и собак до экзотических лис.',
   'hero.lostPet': 'Пропал питомец',
   'hero.foundPet': 'Я нашёл питомца',
   'hero.firstAidAnimal': 'Первая помощь животному',
@@ -89,7 +89,7 @@ const ru = {
   'notifications.sourceAuto': 'Автоопределение местоположения',
   'notifications.sourceDynamic': 'Динамическая геолокация',
   'notifications.dynamicHint': 'Радар следит за вашим местоположением, пока открыт сайт. После закрытия вкладки уведомления продолжают приходить по последней сохранённой точке — для постоянного отслеживания используйте мобильное приложение. Статичные точки при этом удаляются.',
-  'notifications.platformNotice': 'Браузеры не разрешают сайтам постоянное фоновое отслеживание — это ограничение платформы, а не недоработка сервиса. Скачайте мобильное приложение FoxTrail, чтобы радар работал всегда.',
+  'notifications.platformNotice': 'Браузеры не разрешают сайтам постоянное фоновое отслеживание — это ограничение платформы, а не недоработка сервиса. Скачайте мобильное приложение Питомец рядом, чтобы радар работал всегда.',
   'notifications.sourcePoints': 'Мои точки',
   'notifications.choosePoint': 'Отметьте точки, за которыми следит радар (можно все)',
   'notifications.noPoints': 'Сначала добавьте точки в разделе «Частые места»',
@@ -197,6 +197,7 @@ const ru = {
   'aid.sources':
     'Источники: ASPCA, RECOVER Initiative, AVMA, EU Basic Rescue Principles, ГОСТ Р 58784-2019',
   'aid.close': 'Закрыть',
+  'aid.emergency': 'Экстренные службы: 112 (единый номер экстренной помощи)',
 } as const;
 
 export type TranslationKey = keyof typeof ru;
@@ -215,13 +216,13 @@ const be: Dict = {
   'nav.login': 'Увайсці',
   'nav.logout': 'Выйсці',
   'common.error': 'Памылка',
-  'footer.project': 'FoxTrail — гарадскі сэрвіс пошуку жывёл',
+  'footer.project': 'Питомец рядом — гарадскі сэрвіс пошуку жывёл',
   'footer.firstAidGuide': 'Помнік першай дапамогі',
   'hero.badge': 'Хуткі пошук і выратаванне гадаванцаў',
   'hero.title': 'Згубіўся гадаванец?',
   'hero.titleAccent': 'Мы дапаможам знайсці.',
   'hero.subtitle':
-    "Народныя аб'явы і геа-апавяшчэнні для пошуку любых жывёлаў — ад котак і сабак да экзатычных ліс. Экспертныя інструкцыі па бяспечным лоўе і першай дапамозе.",
+    "Зручнае размяшчэнне аб’явы пра знікненне гадаванца і геа-апавяшчэнні для пошуку любых жывёл — ад котак і сабак да экзатычных ліс.",
   'hero.lostPet': 'Згубіўся гадаванец',
   'hero.foundPet': 'Я знайшоў гадаванца',
   'hero.firstAidAnimal': 'Першая дапамога жывёле',
@@ -266,7 +267,7 @@ const be: Dict = {
   'notifications.sourceAuto': 'Аўтавызначэнне месцазнаходжання',
   'notifications.sourceDynamic': 'Дынамічная геалакацыя',
   'notifications.dynamicHint': 'Радар сачыць за вашым месцазнаходжаннем, пакуль адкрыты сайт. Пасля закрыцця ўкладкі паведамленні працягваюць прыходзіць па апошняй захаванай кропцы — для пастаяннага адсочвання выкарыстоўвайце мабільную праграму. Статычныя кропкі пры гэтым выдаляюцца.',
-  'notifications.platformNotice': 'Браузеры не дазваляюць сайтам пастаяннае фонавае адсочванне — гэта абмежаванне платформы, а не недапрацоўка сэрвісу. Сцягніце мабільную праграму FoxTrail, каб радар працаваў заўсёды.',
+  'notifications.platformNotice': 'Браузеры не дазваляюць сайтам пастаяннае фонавае адсочванне — гэта абмежаванне платформы, а не недапрацоўка сэрвісу. Сцягніце мабільную праграму Питомец рядом, каб радар працаваў заўсёды.',
   'notifications.sourcePoints': 'Маі кропкі',
   'notifications.choosePoint': 'Адзначце кропкі, за якімі сачыць радар (можна ўсе)',
   'notifications.noPoints': 'Спачатку дадайце кропкі ў раздзеле «Частыя месцы»',
@@ -374,6 +375,7 @@ const be: Dict = {
   'aid.sources':
     'Крыніцы: ASPCA, RECOVER Initiative, AVMA, EU Basic Rescue Principles, ГОСТ Р 58784-2019',
   'aid.close': 'Зачыніць',
+  'aid.emergency': 'Экстренные службы: 112',
 };
 
 const en: Dict = {
@@ -389,13 +391,13 @@ const en: Dict = {
   'nav.login': 'Log in',
   'nav.logout': 'Log out',
   'common.error': 'Error',
-  'footer.project': 'FoxTrail — city pet search service',
+  'footer.project': 'Питомец рядом — city pet search service',
   'footer.firstAidGuide': 'First aid guide',
   'hero.badge': 'Fast search and rescue for pets',
   'hero.title': 'Lost a pet?',
   'hero.titleAccent': 'We will help you find it.',
   'hero.subtitle':
-    'Community listings and geo-alerts for finding any animal — from cats and dogs to exotic foxes. Expert instructions on safe capture and first aid.',
+    'Easy creation of a lost pet listing and geolocation alerts to find any animal — from cats and dogs to exotic foxes.',
   'hero.lostPet': 'Lost pet',
   'hero.foundPet': 'I found a pet',
   'hero.firstAidAnimal': 'First aid for an animal',
@@ -440,7 +442,7 @@ const en: Dict = {
   'notifications.sourceAuto': 'Detect my location automatically',
   'notifications.sourceDynamic': 'Dynamic geolocation',
   'notifications.dynamicHint': 'The radar follows your location while the site is open. After the tab is closed, notifications keep arriving based on your last saved point — use the mobile app for continuous tracking. Static points are removed.',
-  'notifications.platformNotice': 'Browsers do not allow websites to track your location in the background — this is a platform limitation, not a service flaw. Download the FoxTrail mobile app so the radar works at all times.',
+  'notifications.platformNotice': 'Browsers do not allow websites to track your location in the background — this is a platform limitation, not a service flaw. Download the Питомец рядом mobile app so the radar works at all times.',
   'notifications.sourcePoints': 'My saved points',
   'notifications.choosePoint': 'Select the points the radar watches (any or all)',
   'notifications.noPoints': 'Add points in the “Frequent places” section first',
@@ -547,6 +549,7 @@ const en: Dict = {
   'aid.findVetGeneric': 'Find a vet clinic',
   'aid.sources': 'Sources: ASPCA, RECOVER Initiative, AVMA, EU Basic Rescue Principles, GOST R 58784-2019',
   'aid.close': 'Close',
+  'aid.emergency': 'Emergency services: 911 (USA/Canada), 112 (UK/EU)',
 };
 
 const de: Dict = {
@@ -562,13 +565,13 @@ const de: Dict = {
   'nav.login': 'Anmelden',
   'nav.logout': 'Abmelden',
   'common.error': 'Fehler',
-  'footer.project': 'FoxTrail — Stadtservice für die Haustiersuche',
+  'footer.project': 'Питомец рядом — Stadtservice für die Haustiersuche',
   'footer.firstAidGuide': 'Erste-Hilfe-Leitfaden',
   'hero.badge': 'Schnelle Suche und Rettung von Haustieren',
   'hero.title': 'Haustier verloren?',
   'hero.titleAccent': 'Wir helfen bei der Suche.',
   'hero.subtitle':
-    'Community-Anzeigen und Geo-Warnungen zur Suche nach allen Tieren — von Katzen und Hunden bis zu exotischen Füchsen. Experten-Anleitungen zum sicheren Einfangen und zur Ersten Hilfe.',
+    'Einfaches Einstellen einer Anzeige über ein vermisstes Haustier und Geo-Benachrichtigungen zur Suche nach beliebigen Tieren — von Katzen und Hunden bis zu exotischen Füchsen.',
   'hero.lostPet': 'Haustier verloren',
   'hero.foundPet': 'Ich habe ein Tier gefunden',
   'hero.firstAidAnimal': 'Erste Hilfe für ein Tier',
@@ -613,7 +616,7 @@ const de: Dict = {
   'notifications.sourceAuto': 'Standort automatisch ermitteln',
   'notifications.sourceDynamic': 'Dynamische Standortermittlung',
   'notifications.dynamicHint': 'Der Radar verfolgt Ihren Standort, solange die Seite geöffnet ist. Nach dem Schließen des Tabs kommen Benachrichtigungen weiterhin anhand Ihres zuletzt gespeicherten Punkts an — für kontinuierliches Tracking nutzen Sie die mobile App. Gespeicherte Punkte werden dabei entfernt.',
-  'notifications.platformNotice': 'Browser erlauben Websites keine dauerhafte Hintergrund-Ortung — dies ist eine Plattform-Einschränkung, kein Mangel des Dienstes. Laden Sie die mobile FoxTrail-App herunter, damit der Radar immer funktioniert.',
+  'notifications.platformNotice': 'Browser erlauben Websites keine dauerhafte Hintergrund-Ortung — dies ist eine Plattform-Einschränkung, kein Mangel des Dienstes. Laden Sie die mobile Питомец рядом-App herunter, damit der Radar immer funktioniert.',
   'notifications.sourcePoints': 'Meine gespeicherten Punkte',
   'notifications.choosePoint': 'Wählen Sie die Punkte aus, die der Radar überwacht (beliebig viele)',
   'notifications.noPoints': 'Fügen Sie zuerst Punkte im Abschnitt „Häufige Orte“ hinzu',
@@ -720,6 +723,7 @@ const de: Dict = {
   'aid.findVetGeneric': 'Tierklinik finden',
   'aid.sources': 'Quellen: ASPCA, RECOVER Initiative, AVMA, EU Basic Rescue Principles, GOST R 58784-2019',
   'aid.close': 'Schließen',
+  'aid.emergency': 'Notruf: 112',
 };
 
 const fr: Dict = {
@@ -735,13 +739,13 @@ const fr: Dict = {
   'nav.login': 'Se connecter',
   'nav.logout': 'Se déconnecter',
   'common.error': 'Erreur',
-  'footer.project': 'FoxTrail — service urbain de recherche d’animaux',
+  'footer.project': 'Питомец рядом — service urbain de recherche d’animaux',
   'footer.firstAidGuide': 'Guide de premiers secours',
   'hero.badge': 'Recherche et sauvetage rapides des animaux',
   'hero.title': 'Un animal perdu ?',
   'hero.titleAccent': 'Nous vous aiderons à le retrouver.',
   'hero.subtitle':
-    'Annonces communautaires et alertes géolocalisées pour retrouver tous les animaux — des chats et chiens aux renards exotiques. Instructions expertes pour une capture en toute sécurité et les premiers secours.',
+    'Publication facile d’une annonce de animal perdu et alertes géolocalisées pour retrouver tout animal — des chats et chiens aux renards exotiques.',
   'hero.lostPet': 'Animal perdu',
   'hero.foundPet': 'J’ai trouvé un animal',
   'hero.firstAidAnimal': 'Premiers secours à un animal',
@@ -786,7 +790,7 @@ const fr: Dict = {
   'notifications.sourceAuto': 'Détecter automatiquement ma position',
   'notifications.sourceDynamic': 'Géolocalisation dynamique',
   'notifications.dynamicHint': "Le radar suit votre position tant que le site est ouvert. Après la fermeture de l'onglet, les notifications continuent d'arriver selon votre dernier point enregistré — utilisez l'application mobile pour un suivi continu. Les points statiques sont supprimés.",
-  'notifications.platformNotice': "Les navigateurs n'autorisent pas les sites à suivre votre position en arrière-plan — c'est une limite de la plateforme, pas du service. Téléchargez l'application mobile FoxTrail pour que le radar fonctionne en permanence.",
+  'notifications.platformNotice': "Les navigateurs n'autorisent pas les sites à suivre votre position en arrière-plan — c'est une limite de la plateforme, pas du service. Téléchargez l'application mobile Питомец рядом pour que le radar fonctionne en permanence.",
   'notifications.sourcePoints': 'Mes points enregistrés',
   'notifications.choosePoint': 'Sélectionnez les points que le radar surveille (autant que nécessaire)',
   'notifications.noPoints': 'Ajoutez d’abord des points dans la section « Lieux fréquents »',
@@ -893,6 +897,7 @@ const fr: Dict = {
   'aid.findVetGeneric': 'Trouver une clinique vétérinaire',
   'aid.sources': 'Sources : ASPCA, RECOVER Initiative, AVMA, EU Basic Rescue Principles, GOST R 58784-2019',
   'aid.close': 'Fermer',
+  'aid.emergency': 'Urgences : 112, 15 (SAMU), 18 (pompiers)',
 };
 
 const it: Dict = {
@@ -908,13 +913,13 @@ const it: Dict = {
   'nav.login': 'Accedi',
   'nav.logout': 'Esci',
   'common.error': 'Errore',
-  'footer.project': 'FoxTrail — servizio urbano per la ricerca di animali',
+  'footer.project': 'Питомец рядом — servizio urbano per la ricerca di animali',
   'footer.firstAidGuide': 'Guida di primo soccorso',
   'hero.badge': 'Ricerca e salvataggio rapidi degli animali',
   'hero.title': 'Un animale smarrito?',
   'hero.titleAccent': 'Ti aiuteremo a trovarlo.',
   'hero.subtitle':
-    'Annunci della comunità e avvisi geolocalizzati per cercare qualsiasi animale — da gatti e cani a volpi esotiche. Istruzioni esperte per la cattura sicura e il primo soccorso.',
+    'Publication facile di un annuncio per un animale smarrito e notifiche geolocalizzate per trovare qualsiasi animale — da gatti e cani a volpi esotiche.',
   'hero.lostPet': 'Animale smarrito',
   'hero.foundPet': 'Ho trovato un animale',
   'hero.firstAidAnimal': 'Primo soccorso a un animale',
@@ -959,7 +964,7 @@ const it: Dict = {
   'notifications.sourceAuto': 'Rileva automaticamente la mia posizione',
   'notifications.sourceDynamic': 'Geolocalizzazione dinamica',
   'notifications.dynamicHint': "Il radar segue la tua posizione finché il sito è aperto. Dopo la chiusura della scheda le notifiche continuano ad arrivare in base all'ultimo punto salvato — per il tracciamento continuo usa l'app mobile. I punti statici vengono rimossi.",
-  'notifications.platformNotice': "I browser non consentono ai siti di tracciare la posizione in background — è una limitazione della piattaforma, non del servizio. Scarica l'app mobile FoxTrail per avere il radar sempre attivo.",
+  'notifications.platformNotice': "I browser non consentono ai siti di tracciare la posizione in background — è una limitazione della piattaforma, non del servizio. Scarica l'app mobile Питомец рядом per avere il radar sempre attivo.",
   'notifications.sourcePoints': 'I miei punti salvati',
   'notifications.choosePoint': 'Seleziona i punti che il radar controlla (anche tutti)',
   'notifications.noPoints': 'Aggiungi prima i punti nella sezione «Luoghi frequenti»',
@@ -1066,6 +1071,7 @@ const it: Dict = {
   'aid.findVetGeneric': 'Trova una clinica veterinaria',
   'aid.sources': 'Fonti: ASPCA, RECOVER Initiative, AVMA, EU Basic Rescue Principles, GOST R 58784-2019',
   'aid.close': 'Chiudi',
+  'aid.emergency': 'Numeri di emergenza: 112',
 };
 
 const ja: Dict = {
@@ -1081,13 +1087,13 @@ const ja: Dict = {
   'nav.login': 'ログイン',
   'nav.logout': 'ログアウト',
   'common.error': 'エラー',
-  'footer.project': 'FoxTrail — ペット検索のまちなかサービス',
+  'footer.project': 'Питомец рядом — ペット検索のまちなかサービス',
   'footer.firstAidGuide': '応急処置ガイド',
   'hero.badge': 'ペットをすばやく検索・救助',
   'hero.title': 'ペットが迷子になりましたか？',
   'hero.titleAccent': '見つかるようお手伝いします。',
   'hero.subtitle':
-    '猫や犬からエキゾチックなキツネまで、あらゆる動物を探すためのコミュニティ投稿と位置情報通知。安全な捕獲と応急処置の専門ガイド。',
+    '迷子になったペットの宣伝を簡単に投稿し、あらゆる動物を捜索するためのジオロケーション通知を受け取れます — 猫や犬からエキゾチックなキツネまで。',
   'hero.lostPet': 'ペットを探しています',
   'hero.foundPet': 'ペットを保護しました',
   'hero.firstAidAnimal': '動物への応急処置',
@@ -1132,7 +1138,7 @@ const ja: Dict = {
   'notifications.sourceAuto': '現在地を自動検出',
   'notifications.sourceDynamic': '動的現在地',
   'notifications.dynamicHint': 'サイトを開いている間、現在位置を追跡します。タブを閉じた後も通知は最後に保存した地点に基づいて届きます。継続的な追跡にはモバイルアプリをご利用ください。保存した静的な地点は削除されます。',
-  'notifications.platformNotice': 'ブラウザでは、サイトによるバックグラウンドでの常時位置追跡はできません。これはプラットフォームの制限であり、サービスの不具合ではありません。モバイルアプリ FoxTrail をダウンロードすると、レーダーが常に機能します。',
+  'notifications.platformNotice': 'ブラウザでは、サイトによるバックグラウンドでの常時位置追跡はできません。これはプラットフォームの制限であり、サービスの不具合ではありません。モバイルアプリ Питомец рядом をダウンロードすると、レーダーが常に機能します。',
   'notifications.sourcePoints': '保存した地点',
   'notifications.choosePoint': 'レーダーが見守る地点を選択してください（複数可）',
   'notifications.noPoints': '先に「よく行く場所」セクションで地点を追加してください',
@@ -1239,6 +1245,7 @@ const ja: Dict = {
   'aid.findVetGeneric': '動物病院を探す',
   'aid.sources': '出典：ASPCA、RECOVER Initiative、AVMA、EU Basic Rescue Principles、GOST R 58784-2019',
   'aid.close': '閉じる',
+  'aid.emergency': '緊急通報：警察 110／消防・救急 119',
 };
 
 const translations: Record<Locale, Dict> = { ru, be, it, de, fr, en, ja };
