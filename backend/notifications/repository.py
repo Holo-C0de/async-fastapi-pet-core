@@ -3,16 +3,6 @@ from datetime import datetime
 import database
 
 
-async def get_user_expo_tokens(user_id: int) -> list[str]:
-    """Expo-токены, привязанные к пользователю (для адресных уведомлений)."""
-    async with database.pool.acquire() as connection:
-        rows = await connection.fetch(
-            "SELECT token FROM expo_push_tokens WHERE user_id = $1 AND is_active = TRUE",
-            user_id,
-        )
-    return [row["token"] for row in rows]
-
-
 async def save_subscription(
     endpoint: str,
     p256dh: str,

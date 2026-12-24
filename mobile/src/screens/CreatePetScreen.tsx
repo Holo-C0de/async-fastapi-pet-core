@@ -36,11 +36,8 @@ export default function CreatePetScreen({ onCreated, onBack }: CreatePetScreenPr
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [streetLoading, setStreetLoading] = useState(false);
-  const [aiChecking, setAiChecking] = useState(false);
-  const [aiHint, setAiHint] = useState<string | null>(null);
   const autoStreetRef = useRef<string | null>(null);
   const geocodeSeqRef = useRef(0);
-  const aiSeqRef = useRef(0);
 
   async function pickPhoto() {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -62,28 +59,6 @@ export default function CreatePetScreen({ onCreated, onBack }: CreatePetScreenPr
       };
       setPhoto(picked);
       setError(null);
-      setAiHint(null);
-
-      // AI-проверка фото: не животное -> отклоняем, иначе автозаполнение вида/породы.
-      const seq = ++aiSeqRef.current;
-      setAiChecking(true);
-      try {
-        const analysis = await api.analyzePhoto(picked);
-        if (seq !== aiSeqRef.current) return;
-        if (!analysis.animal) {
-          setPhoto(null);
-          setAiHint(null);
-          setError('На фото не распознано животное. Выберите фотографию питомца.');
-          return;
-        }
-        if (analysis.species && species.trim() === '') setSpecies(analysis.species);
-        if (analysis.breed && breed.trim() === '') setBreed(analysis.breed);
-        setAiHint(analysis.species ? `Похоже, это ${analysis.species}. Проверьте вид и породу.` : null);
-      } catch {
-        // AI недоступен (503 / сеть) — принимаем фото без проверки.
-      } finally {
-        if (seq === aiSeqRef.current) setAiChecking(false);
-      }
     }
   }
 
@@ -218,13 +193,11 @@ export default function CreatePetScreen({ onCreated, onBack }: CreatePetScreenPr
       <View style={styles.photoRow}>
         {photo !== null && <Image source={{ uri: photo.uri }} style={styles.photoPreview} />}
         <View style={{ flex: 1 }}>
-          <TouchableOpacity style={styles.photoButton} onPress={pickPhoto} disabled={aiChecking}>
+          <TouchableOpacity style={styles.photoButton} onPress={pickPhoto}>
             <Text style={styles.photoButtonText}>
               {photo === null ? 'Выбрать фото' : 'Заменить фото'}
             </Text>
           </TouchableOpacity>
-          {aiChecking && <Text style={styles.aiChecking}>AI проверяет фото…</Text>}
-          {!aiChecking && aiHint !== null && <Text style={styles.aiHint}>{aiHint}</Text>}
         </View>
       </View>
 
@@ -305,8 +278,6 @@ const styles = StyleSheet.create({
   },
   photoButtonText: { color: '#334155' },
   error: { color: '#B91C1C', marginTop: 8 },
-  aiChecking: { color: '#64748B', fontSize: 12, marginTop: 6 },
-  aiHint: { color: '#B45309', fontSize: 12, marginTop: 6 },
   primaryButton: {
     backgroundColor: '#E11D48',
     borderRadius: 12,

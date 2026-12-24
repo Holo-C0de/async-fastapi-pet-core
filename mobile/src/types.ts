@@ -68,5 +68,4 @@ export interface PetMatch {
   report_type: ReportType;
   published_at: string | null;
   distance_km: number | null;
-  similarity?: number;
 }

@@ -131,20 +131,6 @@ export const api = {
     return request<PetMatch[]>(`/api/pets/${id}/matches`);
   },
 
-  async analyzePhoto(photo: { uri: string; name: string; mimeType: string }): Promise<{
-    animal: boolean;
-    species?: string;
-    species_label?: string;
-    breed?: string;
-    breed_raw?: string;
-    confidence?: number;
-  }> {
-    const form = new FormData();
-    // React Native FormData: не задаём Content-Type вручную — boundary ставит RN.
-    form.append('photo', { uri: photo.uri, name: photo.name, type: photo.mimeType } as unknown as Blob);
-    return request('/api/ai/analyze-photo', { method: 'POST', body: form });
-  },
-
   async createPet(payload: NewPetPayload): Promise<Pet> {
     const form = new FormData();
     if (payload.name) form.append('name', payload.name);
