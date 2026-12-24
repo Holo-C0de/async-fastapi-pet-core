@@ -1,21 +1,33 @@
 import { useMemo, useState } from 'react';
 import { useI18n } from '../lib/I18nProvider';
 import { ANIMAL_CONTROL_ENTRIES } from '../data/animalControl';
+import { localizeAnimalControlEntry } from '../data/animalControlTranslations';
 
 export default function AnimalControlPage() {
   const { t, locale } = useI18n();
   const [query, setQuery] = useState('');
 
+  const localizedEntries = useMemo(
+    () => ANIMAL_CONTROL_ENTRIES.map((entry) => localizeAnimalControlEntry(entry, locale)),
+    [locale],
+  );
+
   const filteredEntries = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
-    return ANIMAL_CONTROL_ENTRIES
+    return localizedEntries
       .filter((entry) => {
         if (!normalizedQuery) return true;
-        return [entry.city, entry.country, entry.service, ...entry.phones]
-          .some((value) => value.toLowerCase().includes(normalizedQuery));
+        return [
+          entry.localizedCity,
+          entry.localizedCountry,
+          entry.city,
+          entry.country,
+          entry.service,
+          ...entry.phones,
+        ].some((value) => value.toLowerCase().includes(normalizedQuery));
       })
-      .sort((a, b) => a.city.localeCompare(b.city, locale));
-  }, [query, locale]);
+      .sort((a, b) => a.localizedCity.localeCompare(b.localizedCity, locale));
+  }, [localizedEntries, query, locale]);
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
@@ -43,8 +55,11 @@ export default function AnimalControlPage() {
             <article key={entry.id} className="rounded-2xl border border-zinc-800 bg-[#1C212B] p-5">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <h2 className="text-xl font-bold text-white">{entry.city}</h2>
-                  <p className="mt-1 text-sm text-zinc-400">{entry.country} · {entry.service}</p>
+                  <h2 className="text-xl font-bold text-white">{entry.localizedCity}</h2>
+                  <p className="mt-1 text-sm text-zinc-400">{entry.localizedCountry}</p>
+                  <p className="mt-1 text-sm text-zinc-400">
+                    {t('animalControl.service')}: {entry.service}
+                  </p>
                 </div>
                 <a
                   href={entry.sourceUrl}
