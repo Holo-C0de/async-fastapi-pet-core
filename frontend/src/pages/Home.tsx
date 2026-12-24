@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError, api } from '../api';
 
-import Fox3D from '../components/Fox3D';
+import HeroFox from '../components/HeroFox';
 import PetCard from '../components/PetCard';
 import PetsMap from '../components/PetsMap';
 import { useI18n } from '../lib/I18nProvider';
@@ -199,7 +199,7 @@ export default function Home() {
                 </div>
               </>
             ) : (
-              <Fox3D santa={ny} className="animate-float-3d relative block w-64 lg:w-80 drop-shadow-2xl" />
+              <HeroFox santa={ny} className="animate-float-3d relative block w-72 lg:w-96 drop-shadow-2xl" />
             )}
           </div>
         </div>
