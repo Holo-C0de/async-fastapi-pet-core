@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { AuthProvider, useAuth } from './auth/AuthContext';
+import AnimalControlPage from './pages/AnimalControlPage';
 import Navbar from './components/Navbar';
 import CreatePet from './pages/CreatePet';
 import Home from './pages/Home';
@@ -37,6 +38,6 @@ export default function App() {
   }, []);
 
   return (
-    <I18nProvider><AuthProvider><BrowserRouter><div className="min-h-screen bg-[#12151C] font-sans text-zinc-100"><Navbar /><Routes><Route path="/" element={<Home />} /><Route path="/login" element={<Login />} /><Route path="/create" element={<RequireAuth><CreatePet /></RequireAuth>} /><Route path="/pets/:id" element={<PetDetailsPage />} /><Route path="/my-pets" element={<RequireAuth><MyPets /></RequireAuth>} /><Route path="/setup" element={<RequireAuth><LocationSetup /></RequireAuth>} /><Route path="/settings" element={<Settings />} /><Route path="*" element={<Navigate to="/" replace />} /></Routes><Footer /></div></BrowserRouter></AuthProvider></I18nProvider>
+    <I18nProvider><AuthProvider><BrowserRouter><div className="min-h-screen bg-[#12151C] font-sans text-zinc-100"><Navbar /><Routes><Route path="/" element={<Home />} /><Route path="/login" element={<Login />} /><Route path="/create" element={<RequireAuth><CreatePet /></RequireAuth>} /><Route path="/animal-control" element={<AnimalControlPage />} /><Route path="/pets/:id" element={<PetDetailsPage />} /><Route path="/my-pets" element={<RequireAuth><MyPets /></RequireAuth>} /><Route path="/setup" element={<RequireAuth><LocationSetup /></RequireAuth>} /><Route path="/settings" element={<Settings />} /><Route path="*" element={<Navigate to="/" replace />} /></Routes><Footer /></div></BrowserRouter></AuthProvider></I18nProvider>
   );
 }
