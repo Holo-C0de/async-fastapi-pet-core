@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError, api } from '../api';
 
+import HeroFox from '../components/HeroFox';
 import PetCard from '../components/PetCard';
 import PetsMap from '../components/PetsMap';
 import { useI18n } from '../lib/I18nProvider';
+import { useTheme } from '../lib/ThemeContext';
 import { speciesLabel, TIME_FILTERS } from '../lib/species';
 import type { TranslationKey } from '../lib/i18n';
 import type { Pet, Stats } from '../types';
@@ -38,6 +40,8 @@ function PetCardSkeleton() {
 
 export default function Home() {
   const { t, locale } = useI18n();
+  const { theme } = useTheme();
+  const winter = theme === 'winter';
   const [speciesList, setSpeciesList] = useState<string[]>([]);
   const [activeSpecies, setActiveSpecies] = useState<string | null>(null);
   const [timeFilter, setTimeFilter] = useState<TimeFilterValue>('all');
@@ -113,23 +117,34 @@ export default function Home() {
   return (
     <main>
       {/* HERO */}
-      <section className="relative overflow-hidden border-b border-zinc-800/60 bg-gradient-to-b from-[#F0F9FF] to-[#FFFFFF]">
-        {/* Декоративные размытые круги для глубины */}
-        <div aria-hidden="true" className="pointer-events-none absolute -left-28 -top-28 h-96 w-96 rounded-full bg-[#BAE6FD]/45 blur-3xl" />
-        <div aria-hidden="true" className="pointer-events-none absolute -right-24 top-8 h-80 w-80 rounded-full bg-[#FBCFE8]/45 blur-3xl" />
-        <div className="snowfall" aria-hidden="true" />
-        <div className="mx-auto flex max-w-7xl flex-row-reverse items-center gap-6 px-4 py-8 sm:px-6 md:py-12">
+      <section className={`relative overflow-hidden border-b border-zinc-800/60 ${winter ? 'bg-gradient-to-b from-[#F0F9FF] to-[#FFFFFF]' : ''}`}>
+        {/* Декоративные размытые круги и снег — только в зимней теме */}
+        {winter && (
+          <>
+            <div aria-hidden="true" className="pointer-events-none absolute -left-28 -top-28 h-96 w-96 rounded-full bg-[#BAE6FD]/45 blur-3xl" />
+            <div aria-hidden="true" className="pointer-events-none absolute -right-24 top-8 h-80 w-80 rounded-full bg-[#FBCFE8]/45 blur-3xl" />
+            <div className="snowfall" aria-hidden="true" />
+          </>
+        )}
+        <div className={`mx-auto flex max-w-7xl items-center gap-6 px-4 py-8 sm:px-6 md:py-12 ${winter ? 'flex-row-reverse' : ''}`}>
           <div className="animate-fade-up min-w-0 flex-1">
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#FDE68A] bg-[#FEF3C7] px-3 py-1 text-xs font-semibold text-[#B45309] shadow-[0_4px_14px_rgba(180,83,9,0.12)]">
-              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true">
-                <path d="M12 2l1.8 5.6a2 2 0 0 0 1.3 1.3L20.7 10.7a.6.6 0 0 1 0 1.1l-5.6 1.8a2 2 0 0 0-1.3 1.3L12 20.5a.6.6 0 0 1-1.1 0l-1.8-5.6a2 2 0 0 0-1.3-1.3L2.2 11.8a.6.6 0 0 1 0-1.1l5.6-1.8a2 2 0 0 0 1.3-1.3L10.9 2a.6.6 0 0 1 1.1 0z" />
-              </svg>
-              {t('hero.badge')}
-            </div>
+            {winter ? (
+              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#FDE68A] bg-[#FEF3C7] px-3 py-1 text-xs font-semibold text-[#B45309] shadow-[0_4px_14px_rgba(180,83,9,0.12)]">
+                <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true">
+                  <path d="M12 2l1.8 5.6a2 2 0 0 0 1.3 1.3L20.7 10.7a.6.6 0 0 1 0 1.1l-5.6 1.8a2 2 0 0 0-1.3 1.3L12 20.5a.6.6 0 0 1-1.1 0l-1.8-5.6a2 2 0 0 0-1.3-1.3L2.2 11.8a.6.6 0 0 1 0-1.1l5.6-1.8a2 2 0 0 0 1.3-1.3L10.9 2a.6.6 0 0 1 1.1 0z" />
+                </svg>
+                {t('hero.badge')}
+              </div>
+            ) : (
+              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-400">
+                <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden="true" />
+                {t('hero.badge')}
+              </div>
+            )}
 
             <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
               {t('hero.title')} <br className="hidden sm:block" />
-              <span className="bg-gradient-to-r from-[#E11D48] to-[#9F1239] bg-clip-text text-transparent">
+              <span className={winter ? 'bg-gradient-to-r from-[#E11D48] to-[#9F1239] bg-clip-text text-transparent' : 'text-amber-400'}>
                 {t('hero.titleAccent')}
               </span>
             </h1>
@@ -175,10 +190,16 @@ export default function Home() {
           </div>
 
           <div className="relative hidden shrink-0 self-center md:block">
-            <div aria-hidden="true" className="absolute inset-0 scale-125 rounded-full bg-[#E11D48]/10 blur-3xl" />
-            <div className="animate-float-3d relative overflow-hidden rounded-[32px] border-4 border-white bg-gradient-to-br from-[#FEF3C7] via-[#FDE68A] to-[#FCA5A5] shadow-[0_20px_40px_-15px_rgba(15,23,42,0.12)]">
-              <img src="/puppy-santa.png" alt="Щенок в новогодней шапке Санты" className="relative block w-56 lg:w-72" />
-            </div>
+            {winter ? (
+              <>
+                <div aria-hidden="true" className="absolute inset-0 scale-125 rounded-full bg-[#E11D48]/10 blur-3xl" />
+                <div className="animate-float-3d relative overflow-hidden rounded-[32px] border-4 border-white bg-gradient-to-br from-[#FEF3C7] via-[#FDE68A] to-[#FCA5A5] shadow-[0_20px_40px_-15px_rgba(15,23,42,0.12)]">
+                  <img src="/puppy-santa.png" alt="Щенок в новогодней шапке Санты" className="relative block w-56 lg:w-72" />
+                </div>
+              </>
+            ) : (
+              <HeroFox className="animate-float-3d relative block w-72 lg:w-96 drop-shadow-2xl" />
+            )}
           </div>
         </div>
       </section>

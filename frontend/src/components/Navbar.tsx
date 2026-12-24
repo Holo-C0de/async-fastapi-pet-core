@@ -6,12 +6,15 @@ import { type TranslationKey } from '../lib/i18n';
 import { enablePushNotifications } from '../push';
 import FirstAidModal from './FirstAidModal';
 import SantaHatLogo from './SantaHatLogo';
+import FoxLogo from './FoxLogo';
+import { useTheme } from '../lib/ThemeContext';
 
 interface PushState { ok: boolean; text: string }
 
 export default function Navbar() {
   const { token } = useAuth();
   const { t } = useI18n();
+  const { theme } = useTheme();
 
   const [pushState, setPushState] = useState<PushState | null>(null);
   const [firstAidOpen, setFirstAidOpen] = useState(false);
@@ -42,7 +45,7 @@ export default function Navbar() {
     <header className="sticky top-0 z-50 border-b border-zinc-800 bg-[#12151C]/85 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <Link to="/" className="flex items-center gap-2.5 transition-opacity duration-300 hover:opacity-80">
-          <SantaHatLogo className="h-9 w-9" />
+          {theme === 'winter' ? <SantaHatLogo className="h-9 w-9" /> : <FoxLogo className="h-9 w-9" />}
           <span className="text-lg font-extrabold tracking-tight text-white">Питомец <span className="text-[#E11D48]">рядом</span></span>
         </Link>
         <nav className="flex items-center gap-2 sm:gap-4">

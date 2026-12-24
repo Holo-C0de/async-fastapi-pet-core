@@ -4,6 +4,8 @@ import { ApiError, api } from '../api';
 import { useAuth } from '../auth/AuthContext';
 import LocationPointsEditor from '../components/LocationPointsEditor';
 import { useI18n } from '../lib/I18nProvider';
+import { useTheme } from '../lib/ThemeContext';
+import { THEMES, type Theme } from '../lib/theme';
 import { LOCALES, LOCALE_NAMES, type Locale, type TranslationKey } from '../lib/i18n';
 import {
   disablePushNotifications,
@@ -57,6 +59,13 @@ function readSavedLocations(): UserLocation[] {
 export default function Settings() {
   const { token, user, logout } = useAuth();
   const { t, locale, setLocale } = useI18n();
+  const { theme, setTheme } = useTheme();
+
+  const THEME_LABELS: Record<Theme, Parameters<typeof t>[0]> = {
+    winter: 'settings.themeWinter',
+    dark: 'settings.themeDark',
+    light: 'settings.themeLight',
+  };
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -349,6 +358,21 @@ export default function Settings() {
           >
             {LOCALES.map((l) => <option key={l} value={l}>{LOCALE_NAMES[l]}</option>)}
           </select>
+        </div>
+        <div className="rounded-2xl border border-zinc-800 bg-[#1C212B] p-5">
+          <label className="label">{t('settings.theme')}</label>
+          <div className="flex flex-wrap gap-2">
+            {THEMES.map((th) => (
+              <button
+                key={th}
+                type="button"
+                onClick={() => setTheme(th)}
+                className={`pill ${theme === th ? 'pill-active' : 'pill-idle'}`}
+              >
+                {t(THEME_LABELS[th])}
+              </button>
+            ))}
+          </div>
         </div>
         {token && (
           <button
