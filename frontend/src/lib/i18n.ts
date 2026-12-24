@@ -189,6 +189,8 @@ const ru = {
   'aid.groupWild': 'Дикие (с осторожностью)',
   'aid.do': 'Что делать',
   'aid.dont': 'Категорически нельзя',
+  'aid.recognize': 'Как распознать',
+  'aid.recognitionNote': 'Признаки помогают заподозрить проблему, но не позволяют поставить диагноз. При сомнениях обратитесь к ветеринару или в экстренную службу.',
   'aid.safetyWarning':
     'Никогда не подходите к агрессивным или подозрительно ведущим себя животным. Они могут быть больны бешенством. Для экзотических питомцев критически важен поиск профильного специалиста (экзотолога).',
   'aid.createAd': 'Создать объявление',
@@ -373,6 +375,8 @@ const be: Dict = {
   'aid.groupWild': 'Дзікія (з асцярожнасцю)',
   'aid.do': 'Што рабіць',
   'aid.dont': 'Катэгарычна нельга',
+  'aid.recognize': 'Як распазнаць',
+  'aid.recognitionNote': 'Прызнакі дапамагаюць западозрыць праблему, але не дазваляюць паставіць дыягназ. Пры сумневах звярніцеся да ветэрынара ці ў экстренную службу.',
   'aid.safetyWarning':
     'Ніколі не падыходзьце да агрэсіўных ці падазрона сябе паводзячых жывёлаў. Яны могуць быць хворыя на шалёнства. Для экзатычных гадаванцаў крытычна важны пошук профільнага спецыяліста (экзатолага).',
   'aid.createAd': "Стварыць аб'яву",
@@ -554,6 +558,8 @@ const en: Dict = {
   'aid.groupWild': 'Wild (handle with care)',
   'aid.do': 'What to do',
   'aid.dont': 'Strictly forbidden',
+  'aid.recognize': 'How to recognize',
+  'aid.recognitionNote': 'These signs may suggest a problem but cannot diagnose it. If you are unsure, contact a veterinarian or emergency service.',
   'aid.safetyWarning':
     'Never approach aggressive or suspiciously behaving animals. They may have rabies. For exotic pets, finding a specialized exotics vet is critical.',
   'aid.createAd': 'Create a listing',
@@ -734,6 +740,8 @@ const de: Dict = {
   'aid.groupWild': 'Wildtiere (mit Vorsicht)',
   'aid.do': 'Was tun',
   'aid.dont': 'Strikt verboten',
+  'aid.recognize': 'Erkennen',
+  'aid.recognitionNote': 'Diese Anzeichen können auf ein Problem hinweisen, stellen aber keine Diagnose. Bei Unsicherheit einen Tierarzt oder Notruf kontaktieren.',
   'aid.safetyWarning':
     'Nähern Sie sich niemals aggressiven oder verdächtig wirkenden Tieren. Sie könnten tollwütig sein. Für exotische Haustiere ist die Suche nach einem spezialisierten Exoten-Tierarzt entscheidend.',
   'aid.createAd': 'Anzeige erstellen',
@@ -914,6 +922,8 @@ const fr: Dict = {
   'aid.groupWild': 'Sauvages (avec précaution)',
   'aid.do': 'Que faire',
   'aid.dont': 'Strictement interdit',
+  'aid.recognize': 'Comment reconnaître',
+  'aid.recognitionNote': 'Ces signes peuvent suggérer un problème, mais ne permettent pas de poser un diagnostic. En cas de doute, contactez un vétérinaire ou les urgences.',
   'aid.safetyWarning':
     'N’approchez jamais un animal agressif ou au comportement suspect. Il peut être atteint de la rage. Pour les animaux exotiques, il est essentiel de trouver un vétérinaire spécialisé (exotologue).',
   'aid.createAd': 'Créer une annonce',
@@ -1094,6 +1104,8 @@ const it: Dict = {
   'aid.groupWild': 'Selvatici (con prudenza)',
   'aid.do': 'Cosa fare',
   'aid.dont': 'Assolutamente vietato',
+  'aid.recognize': 'Come riconoscere',
+  'aid.recognitionNote': 'Questi segni possono suggerire un problema, ma non permettono di formulare una diagnosi. In caso di dubbio contattare un veterinario o i soccorsi.',
   'aid.safetyWarning':
     'Non avvicinarti mai a animali aggressivi o dal comportamento sospetto. Potrebbero essere affetti da rabbia. Per gli animali esotici è fondamentale trovare un veterinario specializzato (esotologo).',
   'aid.createAd': 'Crea un annuncio',
@@ -1274,6 +1286,8 @@ const ja: Dict = {
   'aid.groupWild': '野生動物（注意して扱う）',
   'aid.do': 'やること',
   'aid.dont': '絶対にしてはいけないこと',
+  'aid.recognize': '見分け方',
+  'aid.recognitionNote': 'これらの兆候は問題を示唆しますが、診断はできません。判断に迷う場合は獣医師または救急サービスに連絡してください。',
   'aid.safetyWarning':
     '攻撃的または不審な行動を示す動物には決して近づかないでください。狂犬病にかかっている可能性があります。エキゾチックなペットには、専門の獣医師（エキゾチック動物専門医）を探すことが極めて重要です。',
   'aid.createAd': '投稿を作成',
