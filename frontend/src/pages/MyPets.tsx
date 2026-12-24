@@ -185,24 +185,33 @@ export default function MyPets() {
         <div className="mt-8 grid gap-4">
           {pets.map((pet) => (
             <article key={pet.id} className="rounded-2xl border border-zinc-800 bg-[#1C212B] p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h2 className="text-xl font-bold text-white">{pet.name || `#${pet.id}`}</h2>
-                  <p className="mt-1 text-sm text-zinc-400">{speciesLabel(pet.species, locale)}{pet.breed ? ` · ${pet.breed}` : ''}</p>
-                </div>
-                <span className={`rounded-full px-3 py-1 text-xs font-semibold ${pet.status === 'found' ? 'border border-green-500/40 bg-green-500/15 text-green-300' : 'border border-amber-500/40 bg-amber-500/15 text-amber-300'}`}>
-                  {pet.status === 'found' ? t('card.found') : t('card.lost')}
-                </span>
-              </div>
-              {pet.comment && <p className="mt-3 text-sm text-zinc-300">{pet.comment}</p>}
-              <p className="mt-2 text-xs text-zinc-500">ID: {pet.id}</p>
-              <div className="mt-4 flex flex-wrap gap-3">
-                <button type="button" className="btn-ghost px-4 py-2" onClick={() => setEditing(pet)} disabled={closingId === pet.id}>{t('myPets.edit')}</button>
-                {pet.status === 'active' && (
-                  <button type="button" className="btn-primary px-4 py-2" onClick={() => void closePet(pet)} disabled={closingId === pet.id}>
-                    {closingId === pet.id ? t('auth.waiting') : t('myPets.close')}
-                  </button>
+              <div className="flex flex-col gap-4 sm:flex-row">
+                {pet.photo_url ? (
+                  <img src={pet.photo_url} alt={pet.name ?? `#${pet.id}`} loading="lazy" className="h-48 w-full rounded-xl border border-zinc-800 object-cover sm:h-40 sm:w-40" />
+                ) : (
+                  <div className="flex h-48 w-full items-center justify-center rounded-xl border border-zinc-800 bg-[#161A23] text-5xl text-zinc-700 sm:h-40 sm:w-40">🐾</div>
                 )}
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h2 className="text-xl font-bold text-white">{pet.name || `#${pet.id}`}</h2>
+                      <p className="mt-1 text-sm text-zinc-400">{speciesLabel(pet.species, locale)}{pet.breed ? ` · ${pet.breed}` : ''}</p>
+                    </div>
+                    <span className={`rounded-full px-3 py-1 text-xs font-semibold ${pet.status === 'found' ? 'border border-green-500/40 bg-green-500/15 text-green-300' : 'border border-amber-500/40 bg-amber-500/15 text-amber-300'}`}>
+                      {pet.status === 'found' ? t('card.found') : t('card.lost')}
+                    </span>
+                  </div>
+                  {pet.comment && <p className="mt-3 text-sm text-zinc-300">{pet.comment}</p>}
+                  <p className="mt-2 text-xs text-zinc-500">ID: {pet.id}</p>
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    <button type="button" className="btn-ghost px-4 py-2" onClick={() => setEditing(pet)} disabled={closingId === pet.id}>{t('myPets.edit')}</button>
+                    {pet.status === 'active' && (
+                      <button type="button" className="btn-primary px-4 py-2" onClick={() => void closePet(pet)} disabled={closingId === pet.id}>
+                        {closingId === pet.id ? t('auth.waiting') : t('myPets.close')}
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
             </article>
           ))}
