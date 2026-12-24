@@ -48,6 +48,7 @@ export default function DetailScreen({ pet: initialPet, onBack }: DetailScreenPr
     void loadMatches(pet.id);
   }, [pet.id, loadMatches]);
 
+  /*
   function buildShareText(current: Pet): string {
     const kind = current.report_type === 'found' ? '🏠 Найден питомец!' : '🆘 Пропал питомец!';
     return `${kind} ${current.species}${current.breed ? ` (${current.breed})` : ''}. Район: ${current.street ?? 'не указан'}.${current.comment ? ` Приметы: ${current.comment}` : ''}`;
@@ -61,6 +62,7 @@ export default function DetailScreen({ pet: initialPet, onBack }: DetailScreenPr
       Alert.alert('Ошибка', 'Не удалось открыть Telegram.');
     }
   }
+  */
 
   async function openMatch(match: PetMatch) {
     try {
@@ -217,6 +219,7 @@ export default function DetailScreen({ pet: initialPet, onBack }: DetailScreenPr
             <TouchableOpacity style={styles.primaryButton} onPress={markFound} disabled={busy}>
               <Text style={styles.primaryButtonText}>Питомец найден</Text>
             </TouchableOpacity>
+            {/*
             <TouchableOpacity
               style={styles.ghostButton}
               onPress={() => void openTelegram()}
@@ -224,6 +227,7 @@ export default function DetailScreen({ pet: initialPet, onBack }: DetailScreenPr
             >
               <Text style={styles.ghostButtonText}>В Telegram</Text>
             </TouchableOpacity>
+            */}
             <TouchableOpacity
               style={styles.ghostButton}
               onPress={() => setReportOpen(true)}

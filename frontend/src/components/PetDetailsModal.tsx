@@ -10,9 +10,10 @@ import ReportModal from './ReportModal';
 interface PetDetailsModalProps {
   pet: Pet;
   onClose: () => void;
+  page?: boolean;
 }
 
-export default function PetDetailsModal({ pet: initialPet, onClose }: PetDetailsModalProps) {
+export default function PetDetailsModal({ pet: initialPet, onClose, page = false }: PetDetailsModalProps) {
   const { t, locale } = useI18n();
   const [pet, setPet] = useState<Pet>(initialPet);
   const [matches, setMatches] = useState<PetMatch[]>([]);
@@ -42,19 +43,9 @@ export default function PetDetailsModal({ pet: initialPet, onClose }: PetDetails
     return () => clearTimeout(timer);
   }, [copied]);
 
-  const shareText = () => {
-    const kind = pet.report_type === 'found' ? '🏠 Найден питомец!' : '🆘 Пропал питомец!';
-    return `${kind} ${pet.species}${pet.breed ? ` (${pet.breed})` : ''}. Район: ${pet.street ?? 'не указан'}.${pet.comment ? ` Приметы: ${pet.comment}` : ''}`;
-  };
-
-  function openTelegram() {
-    const url = `https://t.me/share/url?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent(shareText())}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
-  }
-
   async function copyText() {
     try {
-      await navigator.clipboard.writeText(shareText());
+      await navigator.clipboard.writeText(`${window.location.origin}/pets/${pet.id}`);
       setCopied(true);
     } catch {
       /* буфер обмена недоступен */
@@ -84,8 +75,8 @@ export default function PetDetailsModal({ pet: initialPet, onClose }: PetDetails
     : <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-400">{t('card.lost')}</span>;
 
   return (
-    <div className="fixed inset-0 z-[1000] flex items-center justify-center overflow-y-auto bg-black/70 p-4" onClick={onClose}>
-      <div className="my-auto w-full max-w-2xl rounded-2xl border border-zinc-800 bg-[#1C212B] shadow-2xl" onClick={(e) => e.stopPropagation()}>
+    <div className={page ? 'mx-auto max-w-2xl px-4 py-10' : 'fixed inset-0 z-[1000] flex items-center justify-center overflow-y-auto bg-black/70 p-4'} onClick={page ? undefined : onClose}>
+      <div className={page ? 'rounded-2xl border border-zinc-800 bg-[#1C212B]' : 'my-auto w-full max-w-2xl rounded-2xl border border-zinc-800 bg-[#1C212B] shadow-2xl'} onClick={(e) => e.stopPropagation()}>
         <div className="relative aspect-video overflow-hidden rounded-t-2xl bg-zinc-800">
           {pet.photo_url
             ? <img src={pet.photo_url} alt={pet.name ?? ''} className="h-full w-full object-cover" />
@@ -137,8 +128,7 @@ export default function PetDetailsModal({ pet: initialPet, onClose }: PetDetails
 
           <div className="mt-1 flex flex-wrap gap-2">
             <button type="button" onClick={() => void downloadFlyer()} disabled={flyerBusy} className="btn-ghost flex-1 px-3 py-2 text-sm">{flyerBusy ? '…' : t('card.flyer')}</button>
-            <button type="button" onClick={openTelegram} className="btn-ghost px-3 py-2 text-sm">{t('card.telegram')}</button>
-            <button type="button" onClick={() => void copyText()} className="btn-ghost px-3 py-2 text-sm" title={t('card.copied')}>{copied ? t('card.copied') : '⧉'}</button>
+            <button type="button" onClick={() => void copyText()} className="btn-ghost px-3 py-2 text-sm" title={t('card.copyLink')}>{copied ? t('card.copied') : t('card.copyLink')}</button>
             <button type="button" onClick={() => setReportOpen(true)} className="btn-ghost px-3 py-2 text-sm">{t('card.report')}</button>
           </div>
           {pet.moderation_status === 'approved' && <p className="text-[10px] font-semibold text-green-400">✓ {t('card.aiVerified')}</p>}
