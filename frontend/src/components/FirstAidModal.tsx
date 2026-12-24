@@ -120,6 +120,9 @@ export default function FirstAidModal({ onClose, initialMode = 'emergency' }: Fi
             <span>{t('aid.safetyWarning')}</span>
           </div>
           <p className="mt-2 text-xs leading-relaxed text-slate-500">{t('aid.recognitionNote')}</p>
+          <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+            {renderInline(t('aid.recognitionSources'), 'recognition-sources')}
+          </p>
 
           <div className="mt-4 space-y-4">
             {guide.scenarios.map((scenario, sIdx) => (
