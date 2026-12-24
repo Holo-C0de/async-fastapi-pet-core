@@ -254,10 +254,17 @@ async def cleanup_found_pets():
         try:
             async with database.pool.acquire() as conn:
                 deleted_rows = await conn.fetch("""
-                    DELETE FROM lost_pets
-                    WHERE status = 'found'
-                      AND found_at < NOW() - INTERVAL '3 days'
-                    RETURNING id, photo_url;
+                    WITH deleted AS (
+                        DELETE FROM lost_pets
+                        WHERE status = 'found'
+                          AND found_at < NOW() - INTERVAL '3 days'
+                        RETURNING id, user_id, species, moderation_status, found_at, photo_url
+                    ), archived AS (
+                        INSERT INTO found_pet_archive (id, user_id, species, moderation_status, found_at)
+                        SELECT id, user_id, species, moderation_status, found_at FROM deleted
+                        ON CONFLICT (id) DO NOTHING
+                    )
+                    SELECT id, photo_url FROM deleted;
                 """)
                 if deleted_rows:
                     for row in deleted_rows:
@@ -315,6 +322,17 @@ async def lifespan(app: FastAPI):
         )
         await conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_pet_matches_lost ON pet_matches (lost_pet_id);"
+        )
+        await conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS found_pet_archive (
+                id BIGINT PRIMARY KEY,
+                user_id BIGINT,
+                species TEXT,
+                moderation_status TEXT,
+                found_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            );
+            """
         )
         # ОПТИМИЗАЦИЯ: индексы под частые фильтры списков и автоочистку.
         await conn.execute(
@@ -610,8 +628,9 @@ async def get_stats():
     """Живая статистика для главной страницы."""
     async with database.pool.acquire() as conn:
         found_count = await conn.fetchval(
-            "SELECT COUNT(*) FROM lost_pets "
-            "WHERE status = 'found' AND moderation_status = 'approved';"
+            "SELECT "
+            "(SELECT COUNT(*) FROM lost_pets WHERE status = 'found' AND moderation_status = 'approved') + "
+            "(SELECT COUNT(*) FROM found_pet_archive WHERE moderation_status = 'approved');"
         )
         active_count = await conn.fetchval(
             "SELECT COUNT(*) FROM lost_pets "
@@ -1139,8 +1158,10 @@ async def dell_fur(fur_id: int, actor: dict = Depends(get_current_actor)):
 
 @app.patch("/api/pets/{fur_id}/found")
 async def mark_as_found(fur_id: int, actor: dict = Depends(get_current_actor)):
-    async with database.pool.acquire() as conn:
-        pet = await conn.fetchrow("SELECT * FROM lost_pets WHERE id = $1;", fur_id)
+    async with database.pool.acquire() as conn, conn.transaction():
+        pet = await conn.fetchrow(
+            "SELECT * FROM lost_pets WHERE id = $1 FOR UPDATE;", fur_id
+        )
         if not pet:
             raise HTTPException(
                 status_code=404, detail="Животное с таким ID не найдено"
@@ -1153,17 +1174,31 @@ async def mark_as_found(fur_id: int, actor: dict = Depends(get_current_actor)):
                     detail="Закрыть поиск может только автор или администратор",
                 )
 
-        updated_pet = await conn.fetchrow(
-            "UPDATE lost_pets SET status = 'found', found_at = NOW() WHERE id = $1 AND status = 'active' RETURNING *;",
-            fur_id,
-        )
+        if pet["status"] != "active":
+            raise HTTPException(
+                status_code=409, detail="Животное уже помечено как найденное"
+            )
 
-    if updated_pet is None:
-        raise HTTPException(
-            status_code=409, detail="Животное уже помечено как найденное"
+        found_at = datetime.now(timezone.utc)
+        await conn.execute(
+            """
+            INSERT INTO found_pet_archive (id, user_id, species, moderation_status, found_at)
+            VALUES ($1, $2, $3, $4, $5)
+            ON CONFLICT (id) DO NOTHING;
+            """,
+            pet["id"],
+            pet["user_id"],
+            pet["species"],
+            pet["moderation_status"],
+            found_at,
         )
+        await conn.execute("DELETE FROM lost_pets WHERE id = $1;", fur_id)
 
-    return {"message": "Статус животного обновлён на found", "data": dict(updated_pet)}
+    await delete_photo_from_storage(pet["photo_url"])
+    return {
+        "message": "Поиск закрыт, объявление удалено",
+        "data": {**dict(pet), "status": "found", "found_at": found_at},
+    }
 
 
 @app.post("/api/pets/{fur_id}/report")
