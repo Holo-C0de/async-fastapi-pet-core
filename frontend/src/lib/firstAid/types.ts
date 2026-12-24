@@ -5,6 +5,7 @@ export type GuideGroup = 'pets' | 'farm' | 'wild';
 export interface AidScenario {
   kind: ScenarioKind;
   title: string;
+  recognize?: string[];
   dos: string[];
   donts: string[];
 }

@@ -119,6 +119,10 @@ export default function FirstAidModal({ onClose, initialMode = 'emergency' }: Fi
             <svg viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0 fill-amber-500"><path d="M12 2 1 21h22L12 2zm1 15h-2v-2h2v2zm0-4h-2V8h2v5z" /></svg>
             <span>{t('aid.safetyWarning')}</span>
           </div>
+          <p className="mt-2 text-xs leading-relaxed text-slate-500">{t('aid.recognitionNote')}</p>
+          <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+            {renderInline(t('aid.recognitionSources'), 'recognition-sources')}
+          </p>
 
           <div className="mt-4 space-y-4">
             {guide.scenarios.map((scenario, sIdx) => (
@@ -131,6 +135,23 @@ export default function FirstAidModal({ onClose, initialMode = 'emergency' }: Fi
                 </div>
 
                 <div className="space-y-3 px-4 py-3.5">
+                  {scenario.recognize && scenario.recognize.length > 0 && (
+                    <div className="rounded-xl border border-sky-100 bg-sky-50/60 p-3">
+                      <h4 className="flex items-center gap-1.5 text-[13px] font-bold uppercase tracking-wide text-sky-800">
+                        <svg viewBox="0 0 24 24" className="h-4 w-4 fill-sky-600"><path d="M12 5c-5 0-9 4.5-10 7 1 2.5 5 7 10 7s9-4.5 10-7c-1-2.5-5-7-10-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8z" /></svg>
+                        {t('aid.recognize')}
+                      </h4>
+                      <ul className="mt-1.5 space-y-1.5">
+                        {scenario.recognize.map((item, i) => (
+                          <li key={`recognize-${sIdx}-${i}`} className="flex gap-2 text-[13.5px] leading-relaxed text-slate-700">
+                            <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-sky-400" />
+                            <span>{renderInline(item, `recognize-${sIdx}-${i}`)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
                   <div>
                     <h4 className="flex items-center gap-1.5 text-[13px] font-bold uppercase tracking-wide text-emerald-700">
                       <svg viewBox="0 0 24 24" className="h-4 w-4 fill-emerald-600"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" /></svg>
