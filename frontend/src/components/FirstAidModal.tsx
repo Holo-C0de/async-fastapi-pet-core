@@ -187,6 +187,14 @@ export default function FirstAidModal({ onClose, initialMode = 'emergency' }: Fi
               {t('aid.createAd')}
             </button>
           </div>
+          <a
+            href="/animal-control"
+            target="_blank"
+            rel="noreferrer"
+            className="text-center text-sm font-semibold text-emerald-700 underline decoration-emerald-400 underline-offset-2 hover:text-emerald-600"
+          >
+            {t('animalControl.title')}
+          </a>
           <p className="text-center text-xs font-semibold text-rose-700">{t('aid.emergency')}</p>
           <p className="text-center text-[11.5px] leading-snug text-slate-400">{t('aid.sources')}</p>
         </footer>
