@@ -76,7 +76,7 @@ async def send_match_notification(
     frontend_url = os.getenv("FRONTEND_URL", "").rstrip("/")
     url = f"{frontend_url}/#/pets/{found_pet_id}" if frontend_url else "/"
     message = {
-        "title": "FoxTrail: возможно, нашёлся ваш питомец!",
+        "title": "Питомец рядом: возможно, нашёлся ваш питомец!",
         "body": f"Появилось объявление «найден», похожее на ваше (совпадение {int(score * 100)}%). Проверьте карточку.",
         "sound": "default",
         "data": {"url": url, "petId": found_pet_id},
@@ -102,7 +102,7 @@ async def send_test_notification() -> dict:
     subscriptions = await repository.get_active_subscriptions()
     payload = json.dumps(
         {
-            "title": "FoxTrail",
+            "title": "Питомец рядом",
             "body": "Тестовое Web Push уведомление",
             "url": "/web-push/?from=notification",
         }
@@ -132,7 +132,7 @@ async def send_test_notification() -> dict:
                 _send_expo,
                 row["token"],
                 {
-                    "title": "FoxTrail",
+                    "title": "Питомец рядом",
                     "body": "Тестовое уведомление",
                     "sound": "default",
                     "data": {"url": "/"},

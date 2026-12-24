@@ -61,7 +61,7 @@ async function requestPermissionsAndGetToken(): Promise<string> {
 
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('pet-alerts', {
-      name: 'FoxTrail',
+      name: 'Питомец рядом',
       importance: Notifications.AndroidImportance.HIGH,
       lightColor: '#f97316',
     });
@@ -197,7 +197,7 @@ export async function startDynamicTracking(): Promise<void> {
     pausesUpdatesAutomatically: false,
     showsBackgroundLocationIndicator: true,
     foregroundService: {
-      notificationTitle: 'FoxTrail: радар уведомлений',
+      notificationTitle: 'Питомец рядом: радар уведомлений',
       notificationBody: 'Отслеживаем вашу геолокацию, чтобы присылать уведомления о питомцах рядом.',
       notificationColor: '#f97316',
       killServiceOnDestroy: false,

@@ -20,16 +20,8 @@ export default function PetCard({ pet }: PetCardProps) {
     const timer = setTimeout(() => setCopied(false), 2000);
     return () => clearTimeout(timer);
   }, [copied]);
-  const shareText = () => {
-    const kind = pet.report_type === 'found' ? '🏠 Найден питомец!' : '🆘 Пропал питомец!';
-    return `${kind} ${pet.species}${pet.breed ? ` (${pet.breed})` : ''}. Район: ${pet.street ?? 'не указан'}.${pet.comment ? ` Приметы: ${pet.comment}` : ''}`;
-  };
-  function openTelegram() {
-    const url = `https://t.me/share/url?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent(shareText())}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
-  }
   async function copyText() {
-    try { await navigator.clipboard.writeText(shareText()); setCopied(true); } catch { /* clipboard unavailable */ }
+    try { await navigator.clipboard.writeText(`${window.location.origin}/pets/${pet.id}`); setCopied(true); } catch { /* clipboard unavailable */ }
   }
   async function downloadFlyer() {
     setFlyerBusy(true);
@@ -51,8 +43,7 @@ export default function PetCard({ pet }: PetCardProps) {
         <p className="mt-auto pt-2 text-xs text-zinc-400">{formatDateTime(pet.created_at, locale)}</p>
         <div className="mt-3 flex gap-2">
           <button type="button" onClick={() => setShowContact((v) => !v)} className="btn-primary flex-1 px-3 py-2 text-sm">{showContact ? t('card.hide') : t('card.contact')}</button>
-          <button type="button" onClick={openTelegram} className="btn-ghost px-3 py-2 text-sm" title={t('card.telegram')}>{t('card.telegram')}</button>
-          <button type="button" onClick={() => void copyText()} className="btn-ghost px-3 py-2 text-sm" title={t('card.copied')}>{copied ? t('card.copied') : '\u29c9'}</button>
+          <button type="button" onClick={() => void copyText()} className="btn-ghost px-3 py-2 text-sm" title={t('card.copyLink')}>{copied ? t('card.copied') : t('card.copyLink')}</button>
         </div>
         <div className="flex gap-2">
           <button type="button" onClick={() => void downloadFlyer()} disabled={flyerBusy} className="btn-ghost flex-1 px-3 py-2 text-sm">{flyerBusy ? '…' : t('card.flyer')}</button>
