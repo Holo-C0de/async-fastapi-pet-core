@@ -91,12 +91,12 @@ class FurUpdate(BaseModel):
     name: str | None = Field(default=None, max_length=100)
     species: str | None = Field(default=None, min_length=2, max_length=50)
     breed: str | None = Field(default=None, max_length=100)
-    street: str | None = Field(default=None, min_length=2, max_length=100)
+    street: str | None = Field(default=None, max_length=100)
     latitude: float | None = None
     longitude: float | None = None
-    comment: str | None = Field(default=None, min_length=1, max_length=2000)
-    contact_email: str | None = Field(default=None, min_length=3, max_length=100)
-    contact_phone: str | None = Field(default=None, min_length=3, max_length=100)
+    comment: str | None = Field(default=None, max_length=2000)
+    contact_email: str | None = Field(default=None, max_length=100)
+    contact_phone: str | None = Field(default=None, max_length=100)
 
     @field_validator("species")
     @classmethod

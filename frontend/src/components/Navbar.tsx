@@ -53,6 +53,8 @@ export default function Navbar() {
             <span className="hidden sm:inline">{t('nav.firstAid')}</span>
           </button>
 
+          {token && <Link to="/my-pets" className="rounded-xl px-3 py-2 text-sm font-semibold text-zinc-300 transition-colors duration-300 hover:text-amber-400">{t('myPets.title')}</Link>}
+
           {token && <Link to="/create" className="rounded-xl px-3 py-2 text-sm font-semibold text-zinc-300 transition-colors duration-300 hover:text-amber-400">{t('nav.create')}</Link>}
 
           {token && <button type="button" onClick={handleEnablePush} className="hidden rounded-xl border border-zinc-700 px-3 py-2 text-sm font-semibold text-zinc-300 transition-all duration-300 hover:border-amber-500 hover:text-amber-400 sm:block">{t('nav.notifications')}</button>}
