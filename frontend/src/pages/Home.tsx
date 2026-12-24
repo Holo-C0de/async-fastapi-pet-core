@@ -118,7 +118,7 @@ export default function Home() {
         <div aria-hidden="true" className="pointer-events-none absolute -left-28 -top-28 h-96 w-96 rounded-full bg-[#BAE6FD]/45 blur-3xl" />
         <div aria-hidden="true" className="pointer-events-none absolute -right-24 top-8 h-80 w-80 rounded-full bg-[#FBCFE8]/45 blur-3xl" />
         <div className="snowfall" aria-hidden="true" />
-        <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 py-8 sm:px-6 md:py-12">
+        <div className="mx-auto flex max-w-7xl flex-row-reverse items-center gap-6 px-4 py-8 sm:px-6 md:py-12">
           <div className="animate-fade-up min-w-0 flex-1">
             <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#FDE68A] bg-[#FEF3C7] px-3 py-1 text-xs font-semibold text-[#B45309] shadow-[0_4px_14px_rgba(180,83,9,0.12)]">
               <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true">
