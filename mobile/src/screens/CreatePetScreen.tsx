@@ -162,7 +162,7 @@ export default function CreatePetScreen({ onCreated, onBack }: CreatePetScreenPr
       </View>
 
       <Text style={styles.label}>Кличка (необязательно)</Text>
-      <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Барсик" placeholderTextColor="#71717a" />
+      <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Барсик" placeholderTextColor="#64748B" />
 
       <Text style={styles.label}>Вид животного *</Text>
       <TextInput
@@ -170,7 +170,7 @@ export default function CreatePetScreen({ onCreated, onBack }: CreatePetScreenPr
         value={species}
         onChangeText={setSpecies}
         placeholder="Напишите сами: кошка, ёж, попугай…"
-        placeholderTextColor="#71717a"
+        placeholderTextColor="#64748B"
         maxLength={50}
       />
 
@@ -180,12 +180,12 @@ export default function CreatePetScreen({ onCreated, onBack }: CreatePetScreenPr
         value={breed}
         onChangeText={setBreed}
         placeholder="Например: мейн-кун, африканский ёж"
-        placeholderTextColor="#71717a"
+        placeholderTextColor="#64748B"
         maxLength={100}
       />
 
       <Text style={styles.label}>Улица / район</Text>
-      <TextInput style={styles.input} value={street} onChangeText={setStreet} placeholder="подставим по карте, если оставите пустым" placeholderTextColor="#71717a" />
+      <TextInput style={styles.input} value={street} onChangeText={setStreet} placeholder="подставим по карте, если оставите пустым" placeholderTextColor="#64748B" />
       {streetLoading && <Text style={styles.hint}>Определяем улицу...</Text>}
 
       <Text style={styles.label}>Место на карте</Text>
@@ -205,14 +205,14 @@ export default function CreatePetScreen({ onCreated, onBack }: CreatePetScreenPr
         onChangeText={setComment}
         multiline
         placeholder="Приметы, обстоятельства, где видели"
-        placeholderTextColor="#71717a"
+        placeholderTextColor="#64748B"
       />
 
       <Text style={styles.label}>Email для связи</Text>
-      <TextInput style={styles.input} value={contactEmail} onChangeText={setContactEmail} autoCapitalize="none" keyboardType="email-address" placeholder="you@example.com" placeholderTextColor="#71717a" />
+      <TextInput style={styles.input} value={contactEmail} onChangeText={setContactEmail} autoCapitalize="none" keyboardType="email-address" placeholder="you@example.com" placeholderTextColor="#64748B" />
 
       <Text style={styles.label}>Телефон / Telegram</Text>
-      <TextInput style={styles.input} value={contactPhone} onChangeText={setContactPhone} keyboardType="phone-pad" placeholder="+7 ..." placeholderTextColor="#71717a" />
+      <TextInput style={styles.input} value={contactPhone} onChangeText={setContactPhone} keyboardType="phone-pad" placeholder="+7 ..." placeholderTextColor="#64748B" />
 
       <Text style={styles.label}>Фото</Text>
       <View style={styles.photoRow}>
@@ -232,7 +232,7 @@ export default function CreatePetScreen({ onCreated, onBack }: CreatePetScreenPr
 
       <TouchableOpacity style={styles.primaryButton} onPress={submit} disabled={sending}>
         {sending ? (
-          <ActivityIndicator color="#12151c" />
+          <ActivityIndicator color="#F8FAFC" />
         ) : (
           <Text style={styles.primaryButtonText}>Опубликовать</Text>
         )}
@@ -247,7 +247,7 @@ export default function CreatePetScreen({ onCreated, onBack }: CreatePetScreenPr
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#12151c' },
+  container: { flex: 1, backgroundColor: '#F8FAFC' },
   content: { padding: 16, gap: 8 },
   switchRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
   typeButton: {
@@ -255,14 +255,14 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#3f3f46',
+    borderColor: '#E2E8F0',
     alignItems: 'center',
   },
-  typeButtonActive: { backgroundColor: '#f97316', borderColor: '#f97316' },
-  typeText: { color: '#d4d4d8', fontWeight: '600' },
-  typeTextActive: { color: '#12151c', fontWeight: '700' },
+  typeButtonActive: { backgroundColor: '#E11D48', borderColor: '#E11D48' },
+  typeText: { color: '#334155', fontWeight: '600' },
+  typeTextActive: { color: '#F8FAFC', fontWeight: '700' },
   label: {
-    color: '#8E96A4',
+    color: '#64748B',
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 1,
@@ -270,13 +270,13 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   input: {
-    backgroundColor: '#1c212b',
+    backgroundColor: '#FFFFFF',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#3f3f46',
+    borderColor: '#E2E8F0',
     paddingHorizontal: 14,
     paddingVertical: 10,
-    color: '#fafafa',
+    color: '#0F172A',
     fontSize: 15,
   },
   textArea: { minHeight: 90, textAlignVertical: 'top' },
@@ -284,37 +284,37 @@ const styles = StyleSheet.create({
   chip: {
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#3f3f46',
+    borderColor: '#E2E8F0',
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
-  chipActive: { backgroundColor: '#f97316', borderColor: '#f97316' },
-  chipText: { color: '#d4d4d8', fontSize: 13 },
-  chipTextActive: { color: '#12151c', fontWeight: '700' },
-  coords: { color: '#4ade80', fontSize: 13 },
-  hint: { color: '#8E96A4', fontSize: 12, marginTop: 4 },
-  coordsHint: { color: '#71717a', fontSize: 13 },
+  chipActive: { backgroundColor: '#E11D48', borderColor: '#E11D48' },
+  chipText: { color: '#334155', fontSize: 13 },
+  chipTextActive: { color: '#F8FAFC', fontWeight: '700' },
+  coords: { color: '#15803D', fontSize: 13 },
+  hint: { color: '#64748B', fontSize: 12, marginTop: 4 },
+  coordsHint: { color: '#64748B', fontSize: 13 },
   photoRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   photoPreview: { width: 72, height: 72, borderRadius: 12 },
   photoButton: {
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#3f3f46',
+    borderColor: '#E2E8F0',
     paddingVertical: 10,
     paddingHorizontal: 16,
   },
-  photoButtonText: { color: '#d4d4d8' },
-  error: { color: '#f87171', marginTop: 8 },
-  aiChecking: { color: '#a1a1aa', fontSize: 12, marginTop: 6 },
-  aiHint: { color: '#fbbf24', fontSize: 12, marginTop: 6 },
+  photoButtonText: { color: '#334155' },
+  error: { color: '#B91C1C', marginTop: 8 },
+  aiChecking: { color: '#64748B', fontSize: 12, marginTop: 6 },
+  aiHint: { color: '#B45309', fontSize: 12, marginTop: 6 },
   primaryButton: {
-    backgroundColor: '#f97316',
+    backgroundColor: '#E11D48',
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 16,
   },
-  primaryButtonText: { color: '#12151c', fontWeight: '700', fontSize: 16 },
+  primaryButtonText: { color: '#F8FAFC', fontWeight: '700', fontSize: 16 },
   backButton: { marginTop: 12, alignItems: 'center' },
-  backText: { color: '#a1a1aa' },
+  backText: { color: '#64748B' },
 });

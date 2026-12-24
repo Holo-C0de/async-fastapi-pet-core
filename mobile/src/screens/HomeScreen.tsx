@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Image,
   Linking,
   RefreshControl,
   ScrollView,
@@ -99,24 +100,28 @@ export default function HomeScreen({ onOpenPet, onOpenCreate, onOpenFirstAid, on
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor="#f97316" />}
+      refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor="#E11D48" />}
     >
       <View style={styles.hero}>
-        <View style={styles.heroBadge}>
-          <View style={styles.pulseDot}>
-            <View style={styles.pulseDotInner} />
+        <View style={styles.heroTop}>
+          <View style={styles.mascotFrame}>
+            <Image source={require('../../assets/puppy-santa.png')} style={styles.mascotImage} />
           </View>
-          <Text style={styles.heroBadgeText}>Быстрый поиск и спасение питомцев</Text>
+          <View style={styles.heroTopText}>
+            <View style={styles.heroBadge}>
+              <Text style={styles.heroBadgeStar}>✦</Text>
+              <Text style={styles.heroBadgeText}>Быстрый поиск и спасение питомцев</Text>
+            </View>
+            <Text style={styles.heroTitle}>
+              Потерялся питомец?{'\n'}
+              <Text style={styles.heroTitleAccent}>Мы поможем найти.</Text>
+            </Text>
+          </View>
         </View>
 
-        <Text style={styles.heroTitle}>
-          Потерялся питомец?{'\n'}
-          <Text style={styles.heroTitleAccent}>Мы поможем найти.</Text>
-        </Text>
-
         <Text style={styles.heroSubtitle}>
-          Народные объявления и гео-оповещения для поиска любых животных — от кошек и собак до
-          экзотических лис. Экспертные инструкции по безопасной поимке и первой помощи.
+          Быстрое размещение объявлений о пропаже и гео-оповещения, чтобы каждый питомец встретил Новый год
+          дома.
         </Text>
 
         <View style={styles.heroButtons}>
@@ -202,7 +207,7 @@ export default function HomeScreen({ onOpenPet, onOpenCreate, onOpenFirstAid, on
             value={search}
             onChangeText={setSearch}
             placeholder="рыжий, ошейник..."
-            placeholderTextColor="#71717a"
+            placeholderTextColor="#64748B"
           />
         </View>
 
@@ -265,7 +270,7 @@ export default function HomeScreen({ onOpenPet, onOpenCreate, onOpenFirstAid, on
           )
         ) : loading ? (
           <View style={styles.center}>
-            <ActivityIndicator color="#f97316" size="large" />
+            <ActivityIndicator color="#E11D48" size="large" />
           </View>
         ) : error !== null ? (
           <View style={styles.alertError}>
@@ -291,88 +296,106 @@ export default function HomeScreen({ onOpenPet, onOpenCreate, onOpenFirstAid, on
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#12151c' },
+  container: { flex: 1, backgroundColor: '#F8FAFC' },
   content: { padding: 16, paddingBottom: 32, gap: 16 },
 
   hero: {
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(39,48,63,0.6)',
-    backgroundColor: '#1c212b',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
     padding: 20,
     gap: 12,
   },
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  heroTopText: { flex: 1, gap: 10 },
+  mascotFrame: {
+    width: 116,
+    height: 116,
+    borderRadius: 28,
+    borderWidth: 4,
+    borderColor: '#FFFFFF',
+    backgroundColor: '#FEF3C7',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.12,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 4,
+  },
+  mascotImage: { width: '100%', height: '100%' },
   heroBadge: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: 'rgba(245,158,11,0.3)',
-    backgroundColor: 'rgba(245,158,11,0.1)',
+    borderColor: '#FDE68A',
+    backgroundColor: '#FEF3C7',
     paddingHorizontal: 12,
     paddingVertical: 4,
   },
-  pulseDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(251,191,36,0.4)' },
-  pulseDotInner: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#f59e0b' },
-  heroBadgeText: { color: '#fcd34d', fontSize: 12, fontWeight: '600' },
-  heroTitle: { color: '#ffffff', fontSize: 28, fontWeight: '800', lineHeight: 34 },
-  heroTitleAccent: { color: '#fb923c' },
-  heroSubtitle: { color: '#d4d4d8', fontSize: 15, lineHeight: 22 },
+  heroBadgeStar: { color: '#B45309', fontSize: 11 },
+  heroBadgeText: { color: '#B45309', fontSize: 12, fontWeight: '600' },
+  heroTitle: { color: '#0F172A', fontSize: 24, fontWeight: '800', lineHeight: 30 },
+  heroTitleAccent: { color: '#E11D48' },
+  heroSubtitle: { color: '#334155', fontSize: 15, lineHeight: 22 },
   heroButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 4 },
   btnPrimary: {
     borderRadius: 12,
-    backgroundColor: '#f97316',
+    backgroundColor: '#E11D48',
     paddingHorizontal: 18,
     paddingVertical: 12,
   },
-  btnPrimaryText: { color: '#12151c', fontWeight: '700', fontSize: 15 },
+  btnPrimaryText: { color: '#F8FAFC', fontWeight: '700', fontSize: 15 },
   btnGhost: {
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#3f3f46',
+    borderColor: '#E2E8F0',
     paddingHorizontal: 18,
     paddingVertical: 12,
   },
-  btnGhostText: { color: '#e4e4e7', fontWeight: '600', fontSize: 15 },
+  btnGhostText: { color: '#1E293B', fontWeight: '600', fontSize: 15 },
   btnDanger: {
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(244,63,94,0.4)',
-    backgroundColor: 'rgba(244,63,94,0.1)',
+    borderColor: 'rgba(225,29,72,0.35)',
+    backgroundColor: 'rgba(225,29,72,0.08)',
     paddingHorizontal: 18,
     paddingVertical: 12,
   },
-  btnDangerText: { color: '#fda4af', fontWeight: '600', fontSize: 15 },
+  btnDangerText: { color: '#E11D48', fontWeight: '600', fontSize: 15 },
 
   filterCard: {
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    borderColor: 'rgba(15,23,42,0.04)',
+    backgroundColor: 'rgba(15,23,42,0.03)',
     padding: 16,
     gap: 16,
   },
   filterGrid: { gap: 16 },
-  filterLabel: { color: '#8E96A4', fontSize: 11, fontWeight: '700', letterSpacing: 1, marginBottom: 8 },
+  filterLabel: { color: '#64748B', fontSize: 11, fontWeight: '700', letterSpacing: 1, marginBottom: 8 },
   pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pill: {
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#3f3f46',
+    borderColor: '#E2E8F0',
     paddingHorizontal: 14,
     paddingVertical: 6,
   },
-  pillActive: { backgroundColor: '#f97316', borderColor: '#f97316' },
-  pillText: { color: '#d4d4d8', fontSize: 13 },
-  pillTextActive: { color: '#12151c', fontWeight: '700' },
+  pillActive: { backgroundColor: '#E11D48', borderColor: '#E11D48' },
+  pillText: { color: '#334155', fontSize: 13 },
+  pillTextActive: { color: '#F8FAFC', fontWeight: '700' },
   searchInput: {
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#3f3f46',
-    backgroundColor: '#12151c',
-    color: '#fafafa',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
+    color: '#0F172A',
     paddingHorizontal: 14,
     paddingVertical: 10,
     fontSize: 15,
@@ -382,35 +405,35 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    borderColor: 'rgba(15,23,42,0.06)',
+    backgroundColor: 'rgba(15,23,42,0.04)',
     padding: 4,
   },
   modeButton: { borderRadius: 9, paddingHorizontal: 16, paddingVertical: 7 },
   modeButtonActive: {
-    backgroundColor: '#f97316',
+    backgroundColor: '#E11D48',
   },
-  modeButtonText: { color: '#d4d4d8', fontSize: 14, fontWeight: '600' },
+  modeButtonText: { color: '#334155', fontSize: 14, fontWeight: '600' },
   modeButtonTextActive: { color: '#ffffff' },
 
   statsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    backgroundColor: '#1C212B',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#272E3B',
+    borderColor: '#F1F5F9',
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
     marginBottom: 12,
   },
-  statsItem: { color: '#8E96A4', fontSize: 12, fontWeight: '600' },
-  statsValue: { color: '#fdba74', fontWeight: '700' },
+  statsItem: { color: '#64748B', fontSize: 12, fontWeight: '600' },
+  statsValue: { color: '#E11D48', fontWeight: '700' },
   radarCard: {
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#27303f',
-    backgroundColor: '#1c212b',
+    borderColor: '#F1F5F9',
+    backgroundColor: '#FFFFFF',
     padding: 16,
     flexDirection: 'row',
     alignItems: 'center',
@@ -433,18 +456,18 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(245,158,11,0.5)',
   },
   radarIcon: { fontSize: 18 },
-  radarText: { flex: 1, color: '#e4e4e7', fontSize: 13, lineHeight: 19 },
-  radarHint: { color: '#a1a1aa' },
+  radarText: { flex: 1, color: '#E2E8F0', fontSize: 13, lineHeight: 19 },
+  radarHint: { color: '#64748B' },
   btnPrimarySmall: {
     borderRadius: 12,
-    backgroundColor: '#f97316',
+    backgroundColor: '#E11D48',
     paddingHorizontal: 16,
     paddingVertical: 10,
   },
-  btnPrimarySmallText: { color: '#12151c', fontWeight: '700', fontSize: 14 },
+  btnPrimarySmallText: { color: '#F8FAFC', fontWeight: '700', fontSize: 14 },
   radarMessage: { marginTop: -8, fontSize: 12 },
-  radarOk: { color: '#4ade80' },
-  radarFail: { color: '#f87171' },
+  radarOk: { color: '#15803D' },
+  radarFail: { color: '#B91C1C' },
 
   feed: { gap: 12 },
   list: { gap: 14 },
@@ -453,30 +476,30 @@ const styles = StyleSheet.create({
     minHeight: 280,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#27303f',
-    backgroundColor: '#1c212b',
+    borderColor: '#F1F5F9',
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 32,
   },
-  mapTitle: { color: '#e4e4e7', fontSize: 17, fontWeight: '600' },
-  mapHint: { color: '#a1a1aa', fontSize: 13, textAlign: 'center', marginTop: 6, maxWidth: 320 },
+  mapTitle: { color: '#E2E8F0', fontSize: 17, fontWeight: '600' },
+  mapHint: { color: '#64748B', fontSize: 13, textAlign: 'center', marginTop: 6, maxWidth: 320 },
   alertError: {
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(239,68,68,0.4)',
-    backgroundColor: 'rgba(239,68,68,0.12)',
+    borderColor: 'rgba(225,29,72,0.4)',
+    backgroundColor: 'rgba(225,29,72,0.12)',
     padding: 14,
   },
-  alertErrorText: { color: '#f87171', fontSize: 14 },
+  alertErrorText: { color: '#B91C1C', fontSize: 14 },
   emptyBox: {
     borderRadius: 16,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: '#27303f',
+    borderColor: '#F1F5F9',
     paddingVertical: 56,
     alignItems: 'center',
   },
-  emptyTitle: { color: '#d4d4d8', fontSize: 17, fontWeight: '600' },
-  emptyHint: { color: '#a1a1aa', fontSize: 14, marginTop: 6 },
+  emptyTitle: { color: '#334155', fontSize: 17, fontWeight: '600' },
+  emptyHint: { color: '#64748B', fontSize: 14, marginTop: 6 },
 });

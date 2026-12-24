@@ -27,7 +27,7 @@ function buildHtml(markers: MarkerPet[]): string {
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     html, body, #map { height: 100%; margin: 0; }
-    #map { background: #1c212b; }
+    #map { background: #FFFFFF; }
     .leaflet-attribution-flag,
     .leaflet-control-attribution a[href="https://leafletjs.com"] { display: none !important; }
   </style>
@@ -52,7 +52,7 @@ function buildHtml(markers: MarkerPet[]): string {
     }
     var icon = L.divIcon({
       className: 'pet-marker',
-      html: '<svg width="30" height="40" viewBox="0 0 30 40" xmlns="http://www.w3.org/2000/svg"><path d="M15 39 C7 31 2 22 2 14 C2 6.8 7.8 1 15 1 C22.2 1 28 6.8 28 14 C28 22 23 31 15 39 Z" fill="#f97316" stroke="#18181b" stroke-width="1.5"/><circle cx="15" cy="14" r="5" fill="#fafafa"/></svg>',
+      html: '<svg width="30" height="40" viewBox="0 0 30 40" xmlns="http://www.w3.org/2000/svg"><path d="M15 39 C7 31 2 22 2 14 C2 6.8 7.8 1 15 1 C22.2 1 28 6.8 28 14 C28 22 23 31 15 39 Z" fill="#E11D48" stroke="#18181b" stroke-width="1.5"/><circle cx="15" cy="14" r="5" fill="#0F172A"/></svg>',
       iconSize: [30, 40],
       iconAnchor: [15, 38],
       popupAnchor: [0, -38]
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
     height: 420,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#27303f',
+    borderColor: '#F1F5F9',
     overflow: 'hidden',
   },
   map: { flex: 1 },

@@ -69,7 +69,7 @@ export default function App() {
 
   return (
     <View style={styles.root}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <View style={styles.header}>
         <TouchableOpacity onPress={() => setScreen('home')}>
           <Text style={styles.logo}>🐾 Питомец рядом</Text>
@@ -143,7 +143,7 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#12151c', paddingTop: 44 },
+  root: { flex: 1, backgroundColor: '#F8FAFC', paddingTop: 44 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -151,32 +151,32 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(39,48,63,0.6)',
+    borderBottomColor: '#E2E8F0',
   },
-  logo: { color: '#fafafa', fontSize: 18, fontWeight: '800' },
+  logo: { color: '#0F172A', fontSize: 18, fontWeight: '800' },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  headerLink: { color: '#f97316', fontSize: 15, fontWeight: '600' },
+  headerLink: { color: '#E11D48', fontSize: 15, fontWeight: '600' },
   body: { flex: 1 },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
     borderTopWidth: 1,
-    borderTopColor: 'rgba(39,48,63,0.6)',
+    borderTopColor: '#E2E8F0',
     paddingVertical: 10,
-    backgroundColor: '#12151c',
+    backgroundColor: '#F8FAFC',
   },
   footerButton: { flex: 1, alignItems: 'center' },
-  footerText: { color: '#a1a1aa', fontSize: 14 },
-  footerTextActive: { color: '#f97316', fontWeight: '700' },
+  footerText: { color: '#64748B', fontSize: 14 },
+  footerTextActive: { color: '#E11D48', fontWeight: '700' },
   createButton: {
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#f97316',
+    backgroundColor: '#E11D48',
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: -26,
   },
-  createButtonText: { color: '#12151c', fontSize: 30, fontWeight: '700', marginTop: -2 },
+  createButtonText: { color: '#F8FAFC', fontSize: 30, fontWeight: '700', marginTop: -2 },
 });
