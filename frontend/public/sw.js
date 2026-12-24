@@ -1,10 +1,10 @@
 self.addEventListener('push', (event) => {
   let data = {}; try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data ? event.data.text() : '' }; }
-  const title = data.title || 'Питомец рядом';
+  const title = data.title || 'FoxTrail';
   const photo = typeof data.image === 'string' && data.image.startsWith('http') ? data.image : null;
   event.waitUntil(self.registration.showNotification(title, {
     body: data.body || 'Новое объявление',
-    // Иконка: фото питомца (мелкий круглый значок) или фирменная иконка Питомец рядом.
+    // Иконка: фото питомца (мелкий круглый значок) или фирменная иконка FoxTrail.
     icon: photo || '/icons/icon-192.png',
     badge: '/icons/icon-192.png',
     // Большая фотография питомца (Chrome/Android разворачивает её в шторке).

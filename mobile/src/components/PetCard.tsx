@@ -13,6 +13,7 @@ import {
 import { api } from '../lib/api';
 import { yandexMapsUrl } from '../lib/geo';
 import { Pet } from '../types';
+import { useAppTheme, type Palette } from '../lib/theme';
 
 const RU_MONTHS = [
   'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
@@ -36,6 +37,9 @@ interface PetCardProps {
 }
 
 export default function PetCard({ pet, onOpen }: PetCardProps) {
+  const { c } = useAppTheme();
+  const styles = makeStyles(c);
+
   const [showContact, setShowContact] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [reason, setReason] = useState('');
@@ -183,7 +187,7 @@ export default function PetCard({ pet, onOpen }: PetCardProps) {
                   multiline
                   maxLength={500}
                   placeholder="Например: это не мой питомец..."
-                  placeholderTextColor="#64748B"
+                  placeholderTextColor={c.subtext}
                 />
                 <View style={styles.modalActions}>
                   <TouchableOpacity style={styles.reportButton} onPress={() => setReportOpen(false)}>
@@ -206,22 +210,23 @@ export default function PetCard({ pet, onOpen }: PetCardProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: Palette) =>
+  StyleSheet.create({
   card: {
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#F1F5F9',
-    backgroundColor: '#FFFFFF',
+    borderColor: c.border,
+    backgroundColor: c.surface,
     overflow: 'hidden',
   },
-  photoWrap: { aspectRatio: 16 / 9, backgroundColor: '#F1F5F9' },
+  photoWrap: { aspectRatio: 16 / 9, backgroundColor: c.softBg },
   photo: { width: '100%', height: '100%' },
   photoPlaceholder: {
     width: '100%',
     height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.surface,
   },
   photoPaw: { fontSize: 56, opacity: 0.4 },
   badge: {
@@ -236,19 +241,19 @@ const styles = StyleSheet.create({
   badgeLost: { borderColor: 'rgba(245,158,11,0.4)', backgroundColor: 'rgba(245,158,11,0.15)' },
   badgeFound: { borderColor: 'rgba(34,197,94,0.4)', backgroundColor: 'rgba(34,197,94,0.15)' },
   badgeText: { fontSize: 12, fontWeight: '700' },
-  badgeTextLost: { color: '#B45309' },
-  badgeTextFound: { color: '#15803D' },
+  badgeTextLost: { color: c.badgeText },
+  badgeTextFound: { color: c.okText },
   body: { padding: 16, gap: 6 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   titleBadges: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   aiVerified: {
-    color: '#15803D',
+    color: c.okText,
     fontSize: 10,
     fontWeight: '600',
     paddingHorizontal: 16,
     paddingBottom: 12,
   },
-  name: { color: '#0F172A', fontSize: 18, fontWeight: '700', flexShrink: 1 },
+  name: { color: c.text, fontSize: 18, fontWeight: '700', flexShrink: 1 },
   speciesPill: {
     backgroundColor: 'rgba(15,23,42,0.1)',
     borderRadius: 999,
@@ -258,30 +263,30 @@ const styles = StyleSheet.create({
   },
   speciesText: { color: '#E2E8F0', fontSize: 12, fontWeight: '600' },
   streetRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  pin: { fontSize: 13, color: '#E11D48' },
-  street: { color: '#334155', fontSize: 14, flexShrink: 1 },
+  pin: { fontSize: 13, color: c.accent },
+  street: { color: c.text, fontSize: 14, flexShrink: 1 },
   streetLink: { textDecorationLine: 'underline' },
-  comment: { color: '#334155', fontSize: 14, lineHeight: 20 },
-  datetime: { color: '#64748B', fontSize: 12, marginTop: 4 },
+  comment: { color: c.text, fontSize: 14, lineHeight: 20 },
+  datetime: { color: c.subtext, fontSize: 12, marginTop: 4 },
   actionsRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 12 },
   contactButton: {
     flex: 1,
-    backgroundColor: '#E11D48',
+    backgroundColor: c.accent,
     borderRadius: 12,
     paddingVertical: 10,
     alignItems: 'center',
   },
-  contactButtonText: { color: '#F8FAFC', fontWeight: '700', fontSize: 14 },
+  contactButtonText: { color: c.onAccent, fontWeight: '700', fontSize: 14 },
   reportButton: {
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: c.border,
     paddingVertical: 10,
     paddingHorizontal: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  reportButtonText: { color: '#334155', fontWeight: '600', fontSize: 14 },
+  reportButtonText: { color: c.text, fontWeight: '600', fontSize: 14 },
   contactBlock: {
     marginHorizontal: 16,
     marginBottom: 16,
@@ -292,7 +297,7 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 2,
   },
-  contactLabel: { color: '#B45309', fontWeight: '700', fontSize: 14 },
+  contactLabel: { color: c.badgeText, fontWeight: '700', fontSize: 14 },
   contactPhone: { color: '#E2E8F0', fontSize: 14 },
   contactValue: { color: '#E2E8F0', fontSize: 14 },
   modalOverlay: {
@@ -307,19 +312,19 @@ const styles = StyleSheet.create({
     maxWidth: 400,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#F1F5F9',
-    backgroundColor: '#FFFFFF',
+    borderColor: c.border,
+    backgroundColor: c.surface,
     padding: 20,
   },
-  modalTitle: { color: '#0F172A', fontSize: 19, fontWeight: '700' },
-  modalSubtitle: { color: '#64748B', fontSize: 13, marginTop: 4, marginBottom: 14 },
+  modalTitle: { color: c.text, fontSize: 19, fontWeight: '700' },
+  modalSubtitle: { color: c.subtext, fontSize: 13, marginTop: 4, marginBottom: 14 },
   modalInput: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: c.bg,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: c.border,
     padding: 12,
-    color: '#0F172A',
+    color: c.text,
     minHeight: 96,
     textAlignVertical: 'top',
     fontSize: 15,
@@ -333,7 +338,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(34,197,94,0.4)',
     padding: 12,
   },
-  successText: { color: '#15803D', fontSize: 14 },
+  successText: { color: c.okText, fontSize: 14 },
   errorBox: {
     marginBottom: 12,
     borderRadius: 12,

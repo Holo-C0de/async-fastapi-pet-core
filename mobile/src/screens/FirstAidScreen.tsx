@@ -9,8 +9,12 @@ const GROUP_TITLES: Record<GuideGroup, string> = {
   farm: 'Сельскохозяйственные',
   wild: 'Дикие (с осторожностью)',
 };
+import { useAppTheme, type Palette } from '../lib/theme';
 
 export default function FirstAidScreen() {
+  const { c } = useAppTheme();
+  const styles = makeStyles(c);
+
   const [selectedId, setSelectedId] = useState<string>(ALL_GUIDES[0]?.id ?? 'dog');
   const guide = ALL_GUIDES.find((item) => item.id === selectedId);
 
@@ -71,34 +75,35 @@ const SPECIES_TITLES: Record<string, string> = {
   roe_deer: 'Косуля',
 };
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+const makeStyles = (c: Palette) =>
+  StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.bg },
   content: { padding: 16, gap: 10, paddingBottom: 32 },
-  title: { color: '#0F172A', fontSize: 22, fontWeight: '700' },
-  subtitle: { color: '#B45309', fontSize: 13, lineHeight: 19 },
+  title: { color: c.text, fontSize: 22, fontWeight: '700' },
+  subtitle: { color: c.badgeText, fontSize: 13, lineHeight: 19 },
   group: { marginTop: 6 },
-  groupTitle: { color: '#64748B', fontSize: 13, fontWeight: '700', marginBottom: 6 },
+  groupTitle: { color: c.subtext, fontSize: 13, fontWeight: '700', marginBottom: 6 },
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: {
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: c.border,
     paddingHorizontal: 11,
     paddingVertical: 5,
   },
-  chipActive: { backgroundColor: '#E11D48', borderColor: '#E11D48' },
-  chipText: { color: '#334155', fontSize: 13 },
-  chipTextActive: { color: '#F8FAFC', fontWeight: '700' },
+  chipActive: { backgroundColor: c.accent, borderColor: c.accent },
+  chipText: { color: c.text, fontSize: 13 },
+  chipTextActive: { color: c.onAccent, fontWeight: '700' },
   scenarioCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.surface,
     borderRadius: 14,
     padding: 14,
     marginTop: 8,
     gap: 4,
   },
-  scenarioTitle: { color: '#0F172A', fontSize: 16, fontWeight: '700', marginBottom: 4 },
-  sectionTitle: { color: '#15803D', fontSize: 13, fontWeight: '700', marginTop: 6 },
+  scenarioTitle: { color: c.text, fontSize: 16, fontWeight: '700', marginBottom: 4 },
+  sectionTitle: { color: c.okText, fontSize: 13, fontWeight: '700', marginTop: 6 },
   dontTitle: { color: '#B91C1C' },
-  doLine: { color: '#334155', fontSize: 13.5, lineHeight: 20 },
+  doLine: { color: c.text, fontSize: 13.5, lineHeight: 20 },
   dontLine: { color: '#fca5a5', fontSize: 13.5, lineHeight: 20 },
 });

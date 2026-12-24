@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 
 import { api, setToken } from '../lib/api';
+import { useAppTheme, type Palette } from '../lib/theme';
 
 interface LoginScreenProps {
   onAuthenticated: (email: string) => void;
@@ -17,6 +18,9 @@ interface LoginScreenProps {
 }
 
 export default function LoginScreen({ onAuthenticated, onBack }: LoginScreenProps) {
+  const { c } = useAppTheme();
+  const styles = makeStyles(c);
+
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -59,7 +63,7 @@ export default function LoginScreen({ onAuthenticated, onBack }: LoginScreenProp
         autoCapitalize="none"
         keyboardType="email-address"
         placeholder="you@example.com"
-        placeholderTextColor="#64748B"
+        placeholderTextColor={c.subtext}
       />
 
       <Text style={styles.label}>Пароль</Text>
@@ -69,14 +73,14 @@ export default function LoginScreen({ onAuthenticated, onBack }: LoginScreenProp
         onChangeText={setPassword}
         secureTextEntry
         placeholder="••••••••"
-        placeholderTextColor="#64748B"
+        placeholderTextColor={c.subtext}
       />
 
       {error !== null && <Text style={styles.error}>{error}</Text>}
 
       <TouchableOpacity style={styles.primaryButton} onPress={submit} disabled={loading}>
         {loading ? (
-          <ActivityIndicator color="#F8FAFC" />
+          <ActivityIndicator color={c.onAccent} />
         ) : (
           <Text style={styles.primaryButtonText}>
             {mode === 'login' ? 'Войти' : 'Создать аккаунт'}
@@ -100,11 +104,12 @@ export default function LoginScreen({ onAuthenticated, onBack }: LoginScreenProp
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC', padding: 24, justifyContent: 'center' },
-  title: { color: '#0F172A', fontSize: 28, fontWeight: '800', marginBottom: 24 },
+const makeStyles = (c: Palette) =>
+  StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.bg, padding: 24, justifyContent: 'center' },
+  title: { color: c.text, fontSize: 28, fontWeight: '800', marginBottom: 24 },
   label: {
-    color: '#64748B',
+    color: c.subtext,
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 1,
@@ -112,25 +117,25 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   input: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.surface,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: c.border,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    color: '#0F172A',
+    color: c.text,
     marginBottom: 16,
     fontSize: 16,
   },
   error: { color: '#B91C1C', marginBottom: 12 },
   primaryButton: {
-    backgroundColor: '#E11D48',
+    backgroundColor: c.accent,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 8,
   },
-  primaryButtonText: { color: '#F8FAFC', fontWeight: '700', fontSize: 16 },
+  primaryButtonText: { color: c.onAccent, fontWeight: '700', fontSize: 16 },
   linkButton: { marginTop: 16, alignItems: 'center' },
-  linkText: { color: '#E11D48', fontSize: 14 },
+  linkText: { color: c.accent, fontSize: 14 },
 });

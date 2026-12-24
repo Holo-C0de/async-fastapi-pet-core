@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { ApiError, AuthResponse, NewPetPayload, Pet, PetMatch } from '../types';
+import { ApiError, AuthResponse, NewPetPayload, Pet, PetMatch, PetUpdatePayload } from '../types';
 
 export const API_BASE = 'https://fur-project-s56k.onrender.com';
 
@@ -125,6 +125,18 @@ export const api = {
 
   getPet(id: number): Promise<Pet> {
     return request<Pet>(`/api/pets/${id}`);
+  },
+
+  getMyPets(): Promise<Pet[]> {
+    return request<Pet[]>('/api/my-pets');
+  },
+
+  updatePet(id: number, payload: PetUpdatePayload): Promise<{ message: string }> {
+    return jsonRequest<{ message: string }>(`/api/pets/${id}`, 'PATCH', payload);
+  },
+
+  deletePet(id: number): Promise<{ message: string }> {
+    return request<{ message: string }>(`/api/pets/${id}`, { method: 'DELETE' });
   },
 
   getPetMatches(id: number): Promise<PetMatch[]> {

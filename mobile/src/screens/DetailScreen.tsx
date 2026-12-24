@@ -15,6 +15,7 @@ import {
 import { api } from '../lib/api';
 import { yandexMapsUrl } from '../lib/geo';
 import { Pet, PetMatch } from '../types';
+import { useAppTheme, type Palette } from '../lib/theme';
 
 interface DetailScreenProps {
   pet: Pet;
@@ -22,6 +23,9 @@ interface DetailScreenProps {
 }
 
 export default function DetailScreen({ pet: initialPet, onBack }: DetailScreenProps) {
+  const { c } = useAppTheme();
+  const styles = makeStyles(c);
+
   const [pet, setPet] = useState<Pet>(initialPet);
   const [matches, setMatches] = useState<PetMatch[]>([]);
   const [reportOpen, setReportOpen] = useState(false);
@@ -266,7 +270,7 @@ export default function DetailScreen({ pet: initialPet, onBack }: DetailScreenPr
                   multiline
                   maxLength={500}
                   placeholder="Например: это не мой питомец..."
-                  placeholderTextColor="#64748B"
+                  placeholderTextColor={c.subtext}
                 />
                 <View style={styles.modalActions}>
                   <TouchableOpacity
@@ -292,17 +296,18 @@ export default function DetailScreen({ pet: initialPet, onBack }: DetailScreenPr
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+const makeStyles = (c: Palette) =>
+  StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.bg },
   content: { padding: 16, gap: 12 },
   card: {
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#F1F5F9',
-    backgroundColor: '#FFFFFF',
+    borderColor: c.border,
+    backgroundColor: c.surface,
     overflow: 'hidden',
   },
-  photoWrap: { aspectRatio: 16 / 9, backgroundColor: '#F1F5F9' },
+  photoWrap: { aspectRatio: 16 / 9, backgroundColor: c.softBg },
   photo: { width: '100%', height: '100%' },
   photoPlaceholder: {
     width: '100%',
@@ -323,8 +328,8 @@ const styles = StyleSheet.create({
   badgeLost: { borderColor: 'rgba(245,158,11,0.4)', backgroundColor: 'rgba(245,158,11,0.15)' },
   badgeFound: { borderColor: 'rgba(34,197,94,0.4)', backgroundColor: 'rgba(34,197,94,0.15)' },
   badgeText: { fontSize: 12, fontWeight: '700' },
-  badgeTextLost: { color: '#B45309' },
-  badgeTextFound: { color: '#15803D' },
+  badgeTextLost: { color: c.badgeText },
+  badgeTextFound: { color: c.okText },
   body: { padding: 20, gap: 8 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   titleBadges: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -336,43 +341,43 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
-  aiBadgeText: { color: '#15803D', fontSize: 10, fontWeight: '600' },
+  aiBadgeText: { color: c.okText, fontSize: 10, fontWeight: '600' },
   matchesBlock: {
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#F1F5F9',
-    backgroundColor: '#F8FAFC',
+    borderColor: c.border,
+    backgroundColor: c.bg,
     padding: 12,
     gap: 6,
   },
-  matchesTitle: { color: '#0F172A', fontSize: 15, fontWeight: '700' },
-  matchesSubtitle: { color: '#64748B', fontSize: 12 },
+  matchesTitle: { color: c.text, fontSize: 15, fontWeight: '700' },
+  matchesSubtitle: { color: c.subtext, fontSize: 12 },
   matchRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#F1F5F9',
-    backgroundColor: '#FFFFFF',
+    borderColor: c.border,
+    backgroundColor: c.surface,
     padding: 8,
   },
   matchThumb: { width: 56, height: 56, borderRadius: 8 },
-  matchThumbPlaceholder: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#F1F5F9' },
+  matchThumbPlaceholder: { alignItems: 'center', justifyContent: 'center', backgroundColor: c.softBg },
   matchThumbPaw: { fontSize: 22, opacity: 0.5 },
   matchInfo: { flex: 1, minWidth: 0 },
-  matchName: { color: '#0F172A', fontSize: 14, fontWeight: '600' },
-  matchMeta: { color: '#64748B', fontSize: 12 },
-  matchDistance: { color: '#B45309', fontSize: 12 },
+  matchName: { color: c.text, fontSize: 14, fontWeight: '600' },
+  matchMeta: { color: c.subtext, fontSize: 12 },
+  matchDistance: { color: c.badgeText, fontSize: 12 },
   matchButton: {
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: c.border,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  matchButtonText: { color: '#334155', fontSize: 12, fontWeight: '600' },
-  name: { color: '#0F172A', fontSize: 22, fontWeight: '700', flexShrink: 1 },
+  matchButtonText: { color: c.text, fontSize: 12, fontWeight: '600' },
+  name: { color: c.text, fontSize: 22, fontWeight: '700', flexShrink: 1 },
   speciesPill: {
     backgroundColor: 'rgba(15,23,42,0.1)',
     borderRadius: 999,
@@ -381,8 +386,8 @@ const styles = StyleSheet.create({
   },
   speciesText: { color: '#E2E8F0', fontSize: 12, fontWeight: '600' },
   streetRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  pin: { fontSize: 14, color: '#E11D48' },
-  street: { color: '#334155', fontSize: 14, flexShrink: 1 },
+  pin: { fontSize: 14, color: c.accent },
+  street: { color: c.text, fontSize: 14, flexShrink: 1 },
   streetLink: { textDecorationLine: 'underline' },
   comment: { color: '#E2E8F0', fontSize: 15, lineHeight: 22 },
   contactBlock: {
@@ -393,7 +398,7 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 2,
   },
-  contactLabel: { color: '#B45309', fontWeight: '700', fontSize: 14 },
+  contactLabel: { color: c.badgeText, fontWeight: '700', fontSize: 14 },
   contactValue: { color: '#E2E8F0', fontSize: 14 },
   mapButton: {
     borderRadius: 12,
@@ -403,28 +408,28 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     alignItems: 'center',
   },
-  mapButtonText: { color: '#B45309', fontWeight: '600', fontSize: 14 },
+  mapButtonText: { color: c.badgeText, fontWeight: '600', fontSize: 14 },
   actionsRow: { flexDirection: 'row', gap: 10, marginTop: 6 },
   primaryButton: {
     flex: 1,
-    backgroundColor: '#E11D48',
+    backgroundColor: c.accent,
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: 'center',
   },
-  primaryButtonText: { color: '#F8FAFC', fontWeight: '700' },
+  primaryButtonText: { color: c.onAccent, fontWeight: '700' },
   ghostButton: {
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: c.border,
     paddingVertical: 12,
     paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ghostButtonText: { color: '#334155', fontWeight: '600' },
+  ghostButtonText: { color: c.text, fontWeight: '600' },
   backButton: { alignItems: 'center', paddingVertical: 8 },
-  backText: { color: '#64748B', fontSize: 14 },
+  backText: { color: c.subtext, fontSize: 14 },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.7)',
@@ -437,19 +442,19 @@ const styles = StyleSheet.create({
     maxWidth: 400,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#F1F5F9',
-    backgroundColor: '#FFFFFF',
+    borderColor: c.border,
+    backgroundColor: c.surface,
     padding: 20,
   },
-  modalTitle: { color: '#0F172A', fontSize: 19, fontWeight: '700' },
-  modalSubtitle: { color: '#64748B', fontSize: 13, marginTop: 4, marginBottom: 14 },
+  modalTitle: { color: c.text, fontSize: 19, fontWeight: '700' },
+  modalSubtitle: { color: c.subtext, fontSize: 13, marginTop: 4, marginBottom: 14 },
   modalInput: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: c.bg,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: c.border,
     padding: 12,
-    color: '#0F172A',
+    color: c.text,
     minHeight: 96,
     textAlignVertical: 'top',
     fontSize: 15,
@@ -463,7 +468,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(34,197,94,0.4)',
     padding: 12,
   },
-  successText: { color: '#15803D', fontSize: 14 },
+  successText: { color: c.okText, fontSize: 14 },
   errorBox: {
     marginBottom: 12,
     borderRadius: 12,

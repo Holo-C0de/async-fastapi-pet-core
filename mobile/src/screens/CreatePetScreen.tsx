@@ -15,6 +15,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { api } from '../lib/api';
 import { reverseGeocodeStreet } from '../lib/geo';
 import MapPicker from './MapPicker';
+import { useAppTheme, type Palette } from '../lib/theme';
 
 interface CreatePetScreenProps {
   onCreated: () => void;
@@ -22,6 +23,9 @@ interface CreatePetScreenProps {
 }
 
 export default function CreatePetScreen({ onCreated, onBack }: CreatePetScreenProps) {
+  const { c } = useAppTheme();
+  const styles = makeStyles(c);
+
   const [reportType, setReportType] = useState<'lost' | 'found'>('lost');
   const [name, setName] = useState('');
   const [species, setSpecies] = useState('');
@@ -137,7 +141,7 @@ export default function CreatePetScreen({ onCreated, onBack }: CreatePetScreenPr
       </View>
 
       <Text style={styles.label}>Кличка (необязательно)</Text>
-      <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Барсик" placeholderTextColor="#64748B" />
+      <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Барсик" placeholderTextColor={c.subtext} />
 
       <Text style={styles.label}>Вид животного *</Text>
       <TextInput
@@ -145,7 +149,7 @@ export default function CreatePetScreen({ onCreated, onBack }: CreatePetScreenPr
         value={species}
         onChangeText={setSpecies}
         placeholder="Напишите сами: кошка, ёж, попугай…"
-        placeholderTextColor="#64748B"
+        placeholderTextColor={c.subtext}
         maxLength={50}
       />
 
@@ -155,12 +159,12 @@ export default function CreatePetScreen({ onCreated, onBack }: CreatePetScreenPr
         value={breed}
         onChangeText={setBreed}
         placeholder="Например: мейн-кун, африканский ёж"
-        placeholderTextColor="#64748B"
+        placeholderTextColor={c.subtext}
         maxLength={100}
       />
 
       <Text style={styles.label}>Улица / район</Text>
-      <TextInput style={styles.input} value={street} onChangeText={setStreet} placeholder="подставим по карте, если оставите пустым" placeholderTextColor="#64748B" />
+      <TextInput style={styles.input} value={street} onChangeText={setStreet} placeholder="подставим по карте, если оставите пустым" placeholderTextColor={c.subtext} />
       {streetLoading && <Text style={styles.hint}>Определяем улицу...</Text>}
 
       <Text style={styles.label}>Место на карте</Text>
@@ -180,14 +184,14 @@ export default function CreatePetScreen({ onCreated, onBack }: CreatePetScreenPr
         onChangeText={setComment}
         multiline
         placeholder="Приметы, обстоятельства, где видели"
-        placeholderTextColor="#64748B"
+        placeholderTextColor={c.subtext}
       />
 
       <Text style={styles.label}>Email для связи</Text>
-      <TextInput style={styles.input} value={contactEmail} onChangeText={setContactEmail} autoCapitalize="none" keyboardType="email-address" placeholder="you@example.com" placeholderTextColor="#64748B" />
+      <TextInput style={styles.input} value={contactEmail} onChangeText={setContactEmail} autoCapitalize="none" keyboardType="email-address" placeholder="you@example.com" placeholderTextColor={c.subtext} />
 
       <Text style={styles.label}>Телефон / Telegram</Text>
-      <TextInput style={styles.input} value={contactPhone} onChangeText={setContactPhone} keyboardType="phone-pad" placeholder="+7 ..." placeholderTextColor="#64748B" />
+      <TextInput style={styles.input} value={contactPhone} onChangeText={setContactPhone} keyboardType="phone-pad" placeholder="+7 ..." placeholderTextColor={c.subtext} />
 
       <Text style={styles.label}>Фото</Text>
       <View style={styles.photoRow}>
@@ -205,7 +209,7 @@ export default function CreatePetScreen({ onCreated, onBack }: CreatePetScreenPr
 
       <TouchableOpacity style={styles.primaryButton} onPress={submit} disabled={sending}>
         {sending ? (
-          <ActivityIndicator color="#F8FAFC" />
+          <ActivityIndicator color={c.onAccent} />
         ) : (
           <Text style={styles.primaryButtonText}>Опубликовать</Text>
         )}
@@ -219,8 +223,9 @@ export default function CreatePetScreen({ onCreated, onBack }: CreatePetScreenPr
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+const makeStyles = (c: Palette) =>
+  StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.bg },
   content: { padding: 16, gap: 8 },
   switchRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
   typeButton: {
@@ -228,14 +233,14 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: c.border,
     alignItems: 'center',
   },
-  typeButtonActive: { backgroundColor: '#E11D48', borderColor: '#E11D48' },
-  typeText: { color: '#334155', fontWeight: '600' },
-  typeTextActive: { color: '#F8FAFC', fontWeight: '700' },
+  typeButtonActive: { backgroundColor: c.accent, borderColor: c.accent },
+  typeText: { color: c.text, fontWeight: '600' },
+  typeTextActive: { color: c.onAccent, fontWeight: '700' },
   label: {
-    color: '#64748B',
+    color: c.subtext,
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 1,
@@ -243,13 +248,13 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   input: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.surface,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: c.border,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    color: '#0F172A',
+    color: c.text,
     fontSize: 15,
   },
   textArea: { minHeight: 90, textAlignVertical: 'top' },
@@ -257,35 +262,35 @@ const styles = StyleSheet.create({
   chip: {
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: c.border,
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
-  chipActive: { backgroundColor: '#E11D48', borderColor: '#E11D48' },
-  chipText: { color: '#334155', fontSize: 13 },
-  chipTextActive: { color: '#F8FAFC', fontWeight: '700' },
-  coords: { color: '#15803D', fontSize: 13 },
-  hint: { color: '#64748B', fontSize: 12, marginTop: 4 },
-  coordsHint: { color: '#64748B', fontSize: 13 },
+  chipActive: { backgroundColor: c.accent, borderColor: c.accent },
+  chipText: { color: c.text, fontSize: 13 },
+  chipTextActive: { color: c.onAccent, fontWeight: '700' },
+  coords: { color: c.okText, fontSize: 13 },
+  hint: { color: c.subtext, fontSize: 12, marginTop: 4 },
+  coordsHint: { color: c.subtext, fontSize: 13 },
   photoRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   photoPreview: { width: 72, height: 72, borderRadius: 12 },
   photoButton: {
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: c.border,
     paddingVertical: 10,
     paddingHorizontal: 16,
   },
-  photoButtonText: { color: '#334155' },
+  photoButtonText: { color: c.text },
   error: { color: '#B91C1C', marginTop: 8 },
   primaryButton: {
-    backgroundColor: '#E11D48',
+    backgroundColor: c.accent,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 16,
   },
-  primaryButtonText: { color: '#F8FAFC', fontWeight: '700', fontSize: 16 },
+  primaryButtonText: { color: c.onAccent, fontWeight: '700', fontSize: 16 },
   backButton: { marginTop: 12, alignItems: 'center' },
-  backText: { color: '#64748B' },
+  backText: { color: c.subtext },
 });

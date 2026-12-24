@@ -22,6 +22,7 @@ import {
   type PushPoint,
   type PushSource,
 } from '../lib/push';
+import { APP_THEMES, THEME_LABELS, useAppTheme, type Palette } from '../lib/theme';
 
 const MAX_POINTS = 6;
 
@@ -32,7 +33,7 @@ const DYNAMIC_PURPOSE =
   'Это позволит вам вовремя узнать о пропавшем животном рядом с вами: осмотреться, помочь в поиске и сообщить владельцу.';
 
 const DYNAMIC_DISCLAIMER =
-  'Отключить отслеживание можно в любой момент на этом экране. Питомец рядом не несёт ответственности за точность геоданных и доставку уведомлений, а также за невозможность отслеживания при выключённой геолокации, запрете фонового режима или агрессивной экономии заряда батареи — это ограничения операционной системы, а не приложения.';
+  'Отключить отслеживание можно в любой момент на этом экране. FoxTrail не несёт ответственности за точность геоданных и доставку уведомлений, а также за невозможность отслеживания при выключённой геолокации, запрете фонового режима или агрессивной экономии заряда батареи — это ограничения операционной системы, а не приложения.';
 
 const SOURCES: { value: PushSource; label: string }[] = [
   { value: 'auto', label: 'Авто' },
@@ -75,6 +76,9 @@ async function readSource(): Promise<PushSource> {
 }
 
 export default function PushScreen({ onBack }: { onBack: () => void }) {
+  const { c, theme, setTheme } = useAppTheme();
+  const styles = makeStyles(c);
+
   const [enabled, setEnabled] = useState(false);
   const [source, setSource] = useState<PushSource>('auto');
   const [points, setPoints] = useState<PushPoint[]>([]);
@@ -298,6 +302,20 @@ export default function PushScreen({ onBack }: { onBack: () => void }) {
         <Text style={styles.backButtonText}>{'\u2190 Назад'}</Text>
       </TouchableOpacity>
 
+      {/* Оформление — темы как на сайте (без новогоднего стиля) */}
+      <Text style={styles.sectionTitle}>Оформление</Text>
+      <View style={styles.pillsRow}>
+        {APP_THEMES.map((th) => (
+          <TouchableOpacity
+            key={th}
+            style={[styles.pill, theme === th && styles.pillActive]}
+            onPress={() => setTheme(th)}
+          >
+            <Text style={[styles.pillText, theme === th && styles.pillTextActive]}>{THEME_LABELS[th]}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
       <Modal visible={pickerOpen} animationType="slide" transparent={false}>
         <View style={styles.modalWrap}>
           <Text style={styles.modalTitle}>Выберите точку на карте</Text>
@@ -372,17 +390,18 @@ export default function PushScreen({ onBack }: { onBack: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+const makeStyles = (c: Palette) =>
+  StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.bg },
   content: { padding: 16, paddingBottom: 40 },
-  title: { color: '#0F172A', fontSize: 20, fontWeight: '700', marginBottom: 16 },
+  title: { color: c.text, fontSize: 20, fontWeight: '700', marginBottom: 16 },
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.surface,
     borderWidth: 1,
-    borderColor: '#F1F5F9',
+    borderColor: c.border,
     borderRadius: 12,
     padding: 14,
   },
@@ -392,26 +411,26 @@ const styles = StyleSheet.create({
     width: 44,
     height: 24,
     borderRadius: 12,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: c.border,
     padding: 2,
   },
-  toggleKnobWrapActive: { backgroundColor: '#E11D48' },
+  toggleKnobWrapActive: { backgroundColor: c.accent },
   toggleKnob: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#fff' },
   toggleKnobActive: { alignSelf: 'flex-end' },
-  sectionTitle: { color: '#64748B', fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 20 },
+  sectionTitle: { color: c.subtext, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 20 },
   pillsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   pill: {
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#F1F5F9',
+    borderColor: c.border,
     paddingHorizontal: 14,
     paddingVertical: 8,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.surface,
   },
-  pillActive: { backgroundColor: 'rgba(225,29,72,0.15)', borderColor: '#E11D48' },
-  pillText: { color: '#64748B', fontSize: 13 },
-  pillTextActive: { color: '#E11D48', fontWeight: '600' },
-  hint: { color: '#64748B', fontSize: 12, marginTop: 8, lineHeight: 17 },
+  pillActive: { backgroundColor: 'rgba(225,29,72,0.15)', borderColor: c.accent },
+  pillText: { color: c.subtext, fontSize: 13 },
+  pillTextActive: { color: c.accent, fontWeight: '600' },
+  hint: { color: c.subtext, fontSize: 12, marginTop: 8, lineHeight: 17 },
   pointsBlock: { marginTop: 8 },
   pointsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   btnAdd: {
@@ -421,37 +440,37 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     marginTop: 20,
   },
-  btnAddText: { color: '#E11D48', fontSize: 12, fontWeight: '600' },
+  btnAddText: { color: c.accent, fontSize: 12, fontWeight: '600' },
   pointRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     borderWidth: 1,
-    borderColor: '#F1F5F9',
-    backgroundColor: '#FFFFFF',
+    borderColor: c.border,
+    backgroundColor: c.surface,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginTop: 8,
   },
   pointRowActive: { borderColor: 'rgba(225,29,72,0.6)', backgroundColor: 'rgba(225,29,72,0.1)' },
-  pointCheck: { color: '#E11D48', fontSize: 14 },
-  pointText: { color: '#64748B', fontSize: 13 },
-  pointTextActive: { color: '#E11D48' },
+  pointCheck: { color: c.accent, fontSize: 14 },
+  pointText: { color: c.subtext, fontSize: 13 },
+  pointTextActive: { color: c.accent },
   message: { fontSize: 12, marginTop: 14 },
-  messageOk: { color: '#15803D' },
+  messageOk: { color: c.okText },
   messageFail: { color: '#B91C1C' },
   backButton: {
     marginTop: 20,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#F1F5F9',
+    borderColor: c.border,
     paddingVertical: 12,
     alignItems: 'center',
   },
-  backButtonText: { color: '#64748B', fontSize: 14 },
-  modalWrap: { flex: 1, backgroundColor: '#F8FAFC', padding: 16, paddingTop: 50 },
-  modalTitle: { color: '#0F172A', fontSize: 16, fontWeight: '700', marginBottom: 12 },
+  backButtonText: { color: c.subtext, fontSize: 14 },
+  modalWrap: { flex: 1, backgroundColor: c.bg, padding: 16, paddingTop: 50 },
+  modalTitle: { color: c.text, fontSize: 16, fontWeight: '700', marginBottom: 12 },
   confirmOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.65)',
@@ -462,22 +481,22 @@ const styles = StyleSheet.create({
   confirmCard: {
     width: '100%',
     maxWidth: 420,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.surface,
     borderWidth: 1,
-    borderColor: '#F1F5F9',
+    borderColor: c.border,
     borderRadius: 16,
     padding: 18,
   },
-  confirmTitle: { color: '#E11D48', fontSize: 16, fontWeight: '700', marginBottom: 12 },
+  confirmTitle: { color: c.accent, fontSize: 16, fontWeight: '700', marginBottom: 12 },
   confirmScroll: { maxHeight: 260 },
   confirmText: { color: '#E2E8F0', fontSize: 13, lineHeight: 19, marginBottom: 10 },
-  confirmDisclaimer: { color: '#64748B', fontSize: 12, lineHeight: 17, marginBottom: 4 },
+  confirmDisclaimer: { color: c.subtext, fontSize: 12, lineHeight: 17, marginBottom: 4 },
   consentRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 12, marginBottom: 14 },
-  consentBox: { color: '#64748B', fontSize: 18, lineHeight: 22 },
-  consentBoxChecked: { color: '#E11D48' },
-  consentText: { color: '#64748B', fontSize: 12, lineHeight: 17, flex: 1 },
+  consentBox: { color: c.subtext, fontSize: 18, lineHeight: 22 },
+  consentBoxChecked: { color: c.accent },
+  consentText: { color: c.subtext, fontSize: 12, lineHeight: 17, flex: 1 },
   btnPrimary: {
-    backgroundColor: '#E11D48',
+    backgroundColor: c.accent,
     borderRadius: 12,
     paddingVertical: 13,
     alignItems: 'center',
@@ -485,5 +504,5 @@ const styles = StyleSheet.create({
   btnPrimaryText: { color: '#fff', fontSize: 14, fontWeight: '700' },
   btnDisabled: { opacity: 0.4 },
   btnCancel: { paddingVertical: 12, alignItems: 'center', marginTop: 4 },
-  btnCancelText: { color: '#64748B', fontSize: 14 },
+  btnCancelText: { color: c.subtext, fontSize: 14 },
 });

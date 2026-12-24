@@ -14,13 +14,34 @@ import CreatePetScreen from './src/screens/CreatePetScreen';
 import FirstAidScreen from './src/screens/FirstAidScreen';
 import LoginScreen from './src/screens/LoginScreen';
 import PushScreen from './src/screens/PushScreen';
+import MyPetsScreen from './src/screens/MyPetsScreen';
+import AnimalControlScreen from './src/screens/AnimalControlScreen';
 import { api, getStoredUser, getToken } from './src/lib/api';
 import { addNotificationResponseHandler } from './src/lib/push';
+import { AppThemeProvider, useAppTheme, type Palette } from './src/lib/theme';
 import { Pet } from './src/types';
 
-type Screen = 'home' | 'login' | 'create' | 'firstaid' | 'detail' | 'push';
+type Screen =
+  | 'home'
+  | 'login'
+  | 'create'
+  | 'firstaid'
+  | 'detail'
+  | 'push'
+  | 'mypets'
+  | 'animalcontrol';
 
 export default function App() {
+  return (
+    <AppThemeProvider>
+      <AppInner />
+    </AppThemeProvider>
+  );
+}
+
+function AppInner() {
+  const { c, theme } = useAppTheme();
+  const styles = makeStyles(c);
   const [screen, setScreen] = useState<Screen>('home');
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [selectedPet, setSelectedPet] = useState<Pet | null>(null);
@@ -69,10 +90,10 @@ export default function App() {
 
   return (
     <View style={styles.root}>
-      <StatusBar style="dark" />
+      <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
       <View style={styles.header}>
         <TouchableOpacity onPress={() => setScreen('home')}>
-          <Text style={styles.logo}>🐾 Питомец рядом</Text>
+          <Text style={styles.logo}>🐾 FoxTrail</Text>
         </TouchableOpacity>
         {userEmail !== null ? (
           <View style={styles.headerRight}>
@@ -100,6 +121,9 @@ export default function App() {
             onOpenCreate={openCreate}
             onOpenFirstAid={() => setScreen('firstaid')}
             onOpenPush={() => setScreen('push')}
+            onOpenMyPets={() => setScreen('mypets')}
+            onOpenAnimalControl={() => setScreen('animalcontrol')}
+            isLoggedIn={userEmail !== null}
           />
         )}
         {screen === 'login' && (
@@ -116,6 +140,18 @@ export default function App() {
         )}
         {screen === 'firstaid' && <FirstAidScreen />}
         {screen === 'push' && <PushScreen onBack={() => setScreen('home')} />}
+        {screen === 'mypets' && (
+          <MyPetsScreen
+            onBack={() => setScreen('home')}
+            onOpenPet={(pet) => {
+              setSelectedPet(pet);
+              setScreen('detail');
+            }}
+          />
+        )}
+        {screen === 'animalcontrol' && (
+          <AnimalControlScreen onBack={() => setScreen('home')} />
+        )}
         {screen === 'detail' && selectedPet !== null && (
           <DetailScreen pet={selectedPet} onBack={() => setScreen('home')} />
         )}
@@ -142,41 +178,43 @@ export default function App() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F8FAFC', paddingTop: 44 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
-  },
-  logo: { color: '#0F172A', fontSize: 18, fontWeight: '800' },
-  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  headerLink: { color: '#E11D48', fontSize: 15, fontWeight: '600' },
-  body: { flex: 1 },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
-    paddingVertical: 10,
-    backgroundColor: '#F8FAFC',
-  },
-  footerButton: { flex: 1, alignItems: 'center' },
-  footerText: { color: '#64748B', fontSize: 14 },
-  footerTextActive: { color: '#E11D48', fontWeight: '700' },
-  createButton: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#E11D48',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: -26,
-  },
-  createButtonText: { color: '#F8FAFC', fontSize: 30, fontWeight: '700', marginTop: -2 },
-});
+const makeStyles = (c: Palette) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: c.bg, paddingTop: 44 },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+      borderBottomWidth: 1,
+      borderBottomColor: c.border,
+      backgroundColor: c.bg,
+    },
+    logo: { color: c.text, fontSize: 18, fontWeight: '800' },
+    headerRight: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+    headerLink: { color: c.accent, fontSize: 15, fontWeight: '600' },
+    body: { flex: 1 },
+    footer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-around',
+      borderTopWidth: 1,
+      borderTopColor: c.border,
+      paddingVertical: 10,
+      backgroundColor: c.bg,
+    },
+    footerButton: { flex: 1, alignItems: 'center' },
+    footerText: { color: c.subtext, fontSize: 14 },
+    footerTextActive: { color: c.accent, fontWeight: '700' },
+    createButton: {
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      backgroundColor: c.accent,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginTop: -26,
+    },
+    createButtonText: { color: c.onAccent, fontSize: 30, fontWeight: '700', marginTop: -2 },
+  });

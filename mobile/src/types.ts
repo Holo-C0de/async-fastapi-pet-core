@@ -31,6 +31,20 @@ export interface Pet {
   published_at: string | null;
   created_at: string;
   found_at: string | null;
+  /** Возвращается только в /api/my-pets */
+  possible_matches?: PetMatch[];
+}
+
+export interface PetUpdatePayload {
+  name?: string;
+  species?: string;
+  breed?: string | null;
+  street?: string;
+  latitude?: number;
+  longitude?: number;
+  comment?: string;
+  contact_email?: string | null;
+  contact_phone?: string | null;
 }
 
 export interface NewPetPayload {
