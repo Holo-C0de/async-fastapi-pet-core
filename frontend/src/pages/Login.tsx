@@ -16,7 +16,7 @@ export default function Login() {
   }
   return (
     <main className="mx-auto flex max-w-md flex-col items-center px-4 py-16">
-      <SantaHatLogo className="h-20 w-20 drop-shadow-[0_10px_30px_rgba(220,38,38,0.3)]" />
+      <SantaHatLogo className="h-20 w-20 drop-shadow-[0_10px_30px_rgba(225,29,72,0.3)]" />
       <h1 className="mt-4 text-3xl font-extrabold text-white">{mode === 'login' ? t('auth.welcome') : t('auth.join')}</h1>
       <div className="mt-6 flex w-full rounded-xl border border-zinc-800 bg-[#1C212B] p-1">{(['login', 'register'] as const).map((m) => <button key={m} type="button" onClick={() => { setMode(m); setError(null); }} className={`flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-all duration-300 ${mode === m ? 'bg-gradient-to-b from-amber-500 to-orange-600 text-white shadow-fox-soft' : 'text-zinc-400 hover:text-amber-400'}`}>{m === 'login' ? t('auth.login') : t('auth.register')}</button>)}</div>
       <form onSubmit={handleSubmit} className="mt-6 w-full space-y-4">
