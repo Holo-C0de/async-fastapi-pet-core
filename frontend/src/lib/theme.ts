@@ -2,7 +2,10 @@ export type Theme = 'winter' | 'dark' | 'light' | 'dark-ny' | 'light-ny';
 
 export const THEMES: Theme[] = ['winter', 'dark', 'light', 'dark-ny', 'light-ny'];
 
-const THEME_KEY = 'fur_theme';
+// Ключ v2: старый 'fur_theme' (от прошлой версии сайта с двумя темами)
+// игнорируется, чтобы при первом запуске новой версии все видели зимнюю тему со щенком
+const THEME_KEY = 'fur_theme_v2';
+const LEGACY_THEME_KEY = 'fur_theme';
 
 export function isNyTheme(theme: Theme): boolean {
   return theme === 'dark-ny' || theme === 'light-ny';
@@ -19,6 +22,10 @@ export function getTheme(): Theme {
       stored === 'light-ny'
     ) {
       return stored;
+    }
+    // Убираем сохранённую тему из старой версии сайта — первый запуск новой версии показывает зимнюю тему
+    if (localStorage.getItem(LEGACY_THEME_KEY) !== null) {
+      localStorage.removeItem(LEGACY_THEME_KEY);
     }
   } catch {
     /* localStorage недоступен */
