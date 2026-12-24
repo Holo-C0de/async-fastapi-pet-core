@@ -207,6 +207,7 @@ const ru = {
   'animalControl.searchPlaceholder': 'Например: Москва или отлов',
   'animalControl.empty': 'Ничего не найдено. Попробуйте другое название города или службы.',
   'animalControl.source': 'Источник',
+  'animalControl.service': 'Служба',
 } as const;
 
 export type TranslationKey = keyof typeof ru;
@@ -394,6 +395,7 @@ const be: Dict = {
   'animalControl.searchPlaceholder': 'Напрыклад: Мінск або адлоў',
   'animalControl.empty': 'Нічога не знойдзена. Паспрабуйце іншае назву горада або службы.',
   'animalControl.source': 'Крыніца',
+  'animalControl.service': 'Служба',
 };
 
 const en: Dict = {
@@ -577,6 +579,7 @@ const en: Dict = {
   'animalControl.searchPlaceholder': 'For example: Moscow or animal capture',
   'animalControl.empty': 'Nothing found. Try another city or service name.',
   'animalControl.source': 'Source',
+  'animalControl.service': 'Service',
 };
 
 const de: Dict = {
@@ -760,6 +763,7 @@ const de: Dict = {
   'animalControl.searchPlaceholder': 'Zum Beispiel: Berlin oder Tierfang',
   'animalControl.empty': 'Nichts gefunden. Versuchen Sie einen anderen Stadt- oder Dienstnamen.',
   'animalControl.source': 'Quelle',
+  'animalControl.service': 'Dienst',
 };
 
 const fr: Dict = {
@@ -943,6 +947,7 @@ const fr: Dict = {
   'animalControl.searchPlaceholder': 'Par exemple : Paris ou capture',
   'animalControl.empty': 'Aucun résultat. Essayez un autre nom de ville ou de service.',
   'animalControl.source': 'Source',
+  'animalControl.service': 'Service',
 };
 
 const it: Dict = {
@@ -1126,6 +1131,7 @@ const it: Dict = {
   'animalControl.searchPlaceholder': 'Per esempio: Roma o cattura',
   'animalControl.empty': 'Nessun risultato. Prova un altro nome di città o servizio.',
   'animalControl.source': 'Fonte',
+  'animalControl.service': 'Servizio',
 };
 
 const ja: Dict = {
@@ -1309,6 +1315,7 @@ const ja: Dict = {
   'animalControl.searchPlaceholder': '例：東京や動物収容',
   'animalControl.empty': '見つかりません。別の都市名またはサービス名をお試しください。',
   'animalControl.source': '出典',
+  'animalControl.service': 'サービス',
 };
 
 const translations: Record<Locale, Dict> = { ru, be, it, de, fr, en, ja };
