@@ -31,7 +31,7 @@ export default function LocationSetup() {
   return (
     <main className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
       <div className="flex flex-col items-center text-center">
-        <SantaHatLogo className="h-16 w-16 drop-shadow-[0_10px_30px_rgba(220,38,38,0.3)]" />
+        <SantaHatLogo className="h-16 w-16 drop-shadow-[0_10px_30px_rgba(225,29,72,0.3)]" />
         <h1 className="mt-4 text-3xl font-extrabold text-white">{t('setup.title')}</h1>
         <p className="mt-2 max-w-md text-sm text-zinc-300">{t('setup.subtitle')}</p>
       </div>

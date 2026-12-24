@@ -17,40 +17,40 @@ body,
     @apply bg-[#F8FAFC] text-[#0F172A] antialiased;
   }
   ::selection {
-    @apply bg-[#DC2626] text-white;
+    @apply bg-[#E11D48] text-white;
   }
 }
 
 @layer components {
   .btn-primary {
     color: #ffffff;
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#DC2626] to-[#B91C1C]
-      px-5 py-2.5 font-semibold shadow-[0_10px_25px_rgba(220,38,38,0.25)] transition-all duration-300
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#E11D48] to-[#BE123C]
+      px-5 py-2.5 font-semibold shadow-[0_10px_25px_rgba(225,29,72,0.25)] transition-all duration-300
       hover:-translate-y-0.5 hover:brightness-110 active:translate-y-0 active:scale-95
       disabled:pointer-events-none disabled:opacity-50;
   }
   .btn-ghost {
     @apply inline-flex items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F1F5F9]
       px-5 py-2.5 font-semibold text-[#1E293B] transition-all duration-300
-      hover:-translate-y-0.5 hover:border-[#DC2626]/40 hover:text-[#DC2626]
+      hover:-translate-y-0.5 hover:border-[#E11D48]/40 hover:text-[#E11D48]
       active:translate-y-0 active:scale-95 disabled:pointer-events-none disabled:opacity-50;
   }
   .pill {
-    @apply rounded-full border px-4 py-1.5 text-sm font-semibold whitespace-nowrap
+    @apply rounded-xl border px-4 py-1.5 text-sm font-semibold whitespace-nowrap
       transition-all duration-300;
   }
   .pill-active {
     color: #ffffff;
-    @apply border-[#DC2626] bg-[#DC2626] shadow-[0_8px_20px_rgba(220,38,38,0.25)];
+    @apply border-[#E11D48] bg-[#E11D48] shadow-[0_8px_20px_rgba(225,29,72,0.25)];
   }
   .pill-idle {
-    @apply border-[#E2E8F0] bg-[#F1F5F9] text-[#475569] hover:border-[#DC2626]/40
-      hover:text-[#DC2626];
+    @apply border-[#E2E8F0] bg-[#F1F5F9] text-[#475569] hover:border-[#E11D48]/40
+      hover:text-[#E11D48];
   }
   .input {
     @apply w-full rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-[#0F172A]
       placeholder-[#94A3B8] outline-none transition-all duration-300
-      focus:border-[#DC2626] focus:ring-2 focus:ring-[#DC2626]/20;
+      focus:border-[#E11D48] focus:ring-2 focus:ring-[#E11D48]/20;
   }
   .label {
     @apply mb-1.5 block text-sm font-semibold text-[#334155];
@@ -67,7 +67,7 @@ body,
    Структура компонентов не меняется: перекрываем унаследованные тёмные
    утилиты (старая тёмная тема FoxTrail) новой светлой палитрой.
    Палитра: фон #F8FAFC, карточки #FFFFFF, рамки #E2E8F0,
-   текст #0F172A / #64748B, акцент #DC2626, вторичные кнопки #F1F5F9. */
+   текст #0F172A / #64748B, акцент #E11D48, вторичные кнопки #F1F5F9. */
 
 /* --- Фоны --- */
 .bg-\[\#12151C\] {
@@ -81,7 +81,7 @@ body,
 }
 .bg-\[\#1C212B\] {
   background-color: #ffffff !important;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.04);
 }
 .bg-\[\#1C212B\]\/80 {
   background-color: rgba(255, 255, 255, 0.92) !important;
@@ -150,7 +150,7 @@ body,
   background-color: #dc2626 !important;
 }
 .bg-amber-500\/10 {
-  background-color: rgba(220, 38, 38, 0.1) !important;
+  background-color: rgba(225, 29, 72, 0.1) !important;
 }
 .bg-amber-500\/15 {
   background-color: #fee2e2 !important;
@@ -160,16 +160,16 @@ body,
 }
 .border-amber-500\/30,
 .border-amber-500\/40 {
-  border-color: rgba(220, 38, 38, 0.35);
+  border-color: rgba(225, 29, 72, 0.35);
 }
 .border-amber-500\/60 {
-  border-color: rgba(220, 38, 38, 0.5);
+  border-color: rgba(225, 29, 72, 0.5);
 }
 .hover\:border-amber-500:hover {
   border-color: #dc2626;
 }
 .hover\:border-amber-500\/60:hover {
-  border-color: rgba(220, 38, 38, 0.5);
+  border-color: rgba(225, 29, 72, 0.5);
 }
 .from-amber-500 {
   --tw-gradient-from: #dc2626 var(--tw-gradient-from-position);
@@ -211,7 +211,7 @@ body,
   color: #b91c1c;
 }
 .hover\:bg-red-500\/20:hover {
-  background-color: rgba(220, 38, 38, 0.15) !important;
+  background-color: rgba(225, 29, 72, 0.15) !important;
 }
 
 /* --- Первая помощь (rose) --- */
@@ -254,10 +254,10 @@ body,
 
 /* --- Стеклянная панель фильтров --- */
 .glass {
-  background: rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.85);
   border-color: #e2e8f0;
   box-shadow:
-    0 4px 24px rgba(15, 23, 42, 0.06),
+    0 10px 25px -5px rgba(0, 0, 0, 0.04),
     inset 0 1px 0 rgba(255, 255, 255, 0.6);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -290,12 +290,12 @@ body,
 
 /* --- Курсор над картой: красный хвостик (преемник лисьего) --- */
 .fox-map-cursor {
-  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><path d='M8 29 C3 21 6 13 13 11 C19 9 24 7 25 3 C27 11 23 16 16 19 C12 21 12 25 14 29 Z' fill='%23DC2626' stroke='%230F172A' stroke-width='1.2'/><path d='M8 29 C10 27 11 25 11.5 23 L14 26 Z' fill='%23ffffff'/></svg>")
+  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><path d='M8 29 C3 21 6 13 13 11 C19 9 24 7 25 3 C27 11 23 16 16 19 C12 21 12 25 14 29 Z' fill='%23E11D48' stroke='%230F172A' stroke-width='1.2'/><path d='M8 29 C10 27 11 25 11.5 23 L14 26 Z' fill='%23ffffff'/></svg>")
     12 28, crosshair;
 }
 .fox-map-cursor .leaflet-container,
 .leaflet-container.fox-map-cursor {
-  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><path d='M8 29 C3 21 6 13 13 11 C19 9 24 7 25 3 C27 11 23 16 16 19 C12 21 12 25 14 29 Z' fill='%23DC2626' stroke='%230F172A' stroke-width='1.2'/><path d='M8 29 C10 27 11 25 11.5 23 L14 26 Z' fill='%23ffffff'/></svg>")
+  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><path d='M8 29 C3 21 6 13 13 11 C19 9 24 7 25 3 C27 11 23 16 16 19 C12 21 12 25 14 29 Z' fill='%23E11D48' stroke='%230F172A' stroke-width='1.2'/><path d='M8 29 C10 27 11 25 11.5 23 L14 26 Z' fill='%23ffffff'/></svg>")
     12 28, crosshair;
 }
 
