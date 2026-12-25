@@ -49,6 +49,14 @@ async function getStoredToken(): Promise<string | null> {
 }
 
 async function requestPermissionsAndGetToken(): Promise<string> {
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync('pet-alerts', {
+      name: 'FoxTrail',
+      importance: Notifications.AndroidImportance.HIGH,
+      lightColor: '#f97316',
+    });
+  }
+
   const settings = await Notifications.getPermissionsAsync();
   let granted = settings.granted;
   if (!granted) {
@@ -57,14 +65,6 @@ async function requestPermissionsAndGetToken(): Promise<string> {
   }
   if (!granted) {
     throw new Error('Уведомления запрещены в настройках системы.');
-  }
-
-  if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('pet-alerts', {
-      name: 'FoxTrail',
-      importance: Notifications.AndroidImportance.HIGH,
-      lightColor: '#f97316',
-    });
   }
 
   const tokenResponse = await Notifications.getExpoPushTokenAsync();

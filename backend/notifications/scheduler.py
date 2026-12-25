@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import os
 from datetime import datetime, timezone
 
 from notifications import repository
@@ -85,7 +86,7 @@ async def run_due_campaigns(now=None):
                 title, body,
                 radius_m=stage_radius(stage), stage=stage,
             )
-            if not report.get("paused"):
+            if not report.get("paused") and not report.get("retry"):
                 await repository.finish_stage(campaign["pet_id"], stage)
             reports.append({"pet_id": campaign["pet_id"], "stage": stage, **report})
         except Exception:
@@ -94,10 +95,17 @@ async def run_due_campaigns(now=None):
     return reports
 
 
+def _scheduler_interval() -> float:
+    try:
+        return max(1.0, float(os.getenv("PUSH_SCHEDULER_INTERVAL_SECONDS", "30")))
+    except ValueError:
+        return 30.0
+
+
 async def run_scheduler():
     while True:
         try:
             await run_due_campaigns()
         except Exception:
             logger.error("Проверка очереди push не выполнена")
-        await asyncio.sleep(30)
+        await asyncio.sleep(_scheduler_interval())

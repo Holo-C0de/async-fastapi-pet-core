@@ -1111,6 +1111,8 @@ async def admin_activate_pet(fur_id: int, admin: str = Depends(verify_admin_toke
             await conn.execute("DELETE FROM push_campaigns WHERE pet_id = $1;", fur_id)
             await conn.execute("DELETE FROM push_recipients WHERE pet_id = $1;", fur_id)
             await conn.execute("DELETE FROM push_deliveries WHERE pet_id = $1;", fur_id)
+            await conn.execute("DELETE FROM expo_push_recipients WHERE pet_id = $1;", fur_id)
+            await conn.execute("DELETE FROM expo_push_deliveries WHERE pet_id = $1;", fur_id)
 
             if (
                 pet["moderation_status"] == "approved"
