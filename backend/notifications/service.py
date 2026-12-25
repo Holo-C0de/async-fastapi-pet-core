@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 import os
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from notifications.geo import select_nearby
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send"
 EXPO_CHANNEL_ID = "pet-alerts"
+logger = logging.getLogger(__name__)
 _RETRYABLE_EXPO_ERRORS = {
     "ratelimited",
     "internalservererror",
@@ -147,6 +149,13 @@ async def send_test_notification() -> dict:
     return report
 
 
+def _pet_push_title(pet: dict | None) -> str:
+    name = pet.get("name") if pet else None
+    if isinstance(name, str) and name.strip():
+        return name.strip()
+    return "Питомец рядом"
+
+
 def _pet_summary(pet: dict | None) -> str:
     """Короткое описание питомца для тела push: «Кот Барсик (Мейн-кун), ул. Ленина, 10»."""
     if not pet:
@@ -176,7 +185,7 @@ def _pet_image(pet: dict | None) -> str | None:
 
 async def send_announcement(pet_id: int, latitude: float, longitude: float,
                             title: str, body: str, radius_m: int = 1000,
-                            stage: int = 1) -> dict:
+                            stage: int = 1, use_pet_name: bool = False) -> dict:
     """Вызывается общим backend только после публикации объявления."""
     frontend_url = os.getenv("FRONTEND_URL", "").rstrip("/")
     if not await repository.pet_can_notify(pet_id):
@@ -184,7 +193,15 @@ async def send_announcement(pet_id: int, latitude: float, longitude: float,
 
     url = f"{frontend_url}/#/pets/{pet_id}" if frontend_url else "/"
     # Rich push: фото и карточка питомца (кличка, вид, порода, улица).
-    pet = await repository.get_pet_push_info(pet_id)
+    try:
+        pet = await repository.get_pet_push_info(pet_id)
+    except Exception:
+        if not use_pet_name:
+            raise
+        logger.exception("Не удалось прочитать карточку питомца %s для push", pet_id)
+        pet = None
+    if use_pet_name:
+        title = _pet_push_title(pet)
     image = _pet_image(pet)
     summary = _pet_summary(pet)
     if summary:

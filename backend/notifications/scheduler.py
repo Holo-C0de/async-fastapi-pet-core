@@ -84,7 +84,7 @@ async def run_due_campaigns(now=None):
             report = await send_announcement(
                 campaign["pet_id"], campaign["latitude"], campaign["longitude"],
                 title, body,
-                radius_m=stage_radius(stage), stage=stage,
+                radius_m=stage_radius(stage), stage=stage, use_pet_name=True,
             )
             if not report.get("paused") and not report.get("retry"):
                 await repository.finish_stage(campaign["pet_id"], stage)

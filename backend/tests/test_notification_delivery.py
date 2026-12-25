@@ -20,6 +20,44 @@ def expo_repository_mocks():
 
 
 class NotificationDeliveryTests(unittest.IsolatedAsyncioTestCase):
+    async def _automatic_push_title(self, pet_info):
+        send_expo = AsyncMock(
+            return_value={"selected": 0, "sent": 0, "skipped": 0, "failed": 0, "retry": 0}
+        )
+        mocks = {
+            "pet_can_notify": AsyncMock(return_value=True),
+            "get_pet_push_info": pet_info,
+            "get_active_expo_tokens": AsyncMock(return_value=[]),
+            "get_active_expo_token_locations": AsyncMock(return_value=[]),
+        }
+        with (
+            patch.multiple(repository, **mocks),
+            patch.object(service, "send_to_expo_recipients", send_expo),
+            patch.dict(os.environ, {"FRONTEND_URL": ""}),
+        ):
+            await service.send_announcement(
+                7, 55.0, 37.0, "Old title", "Body", use_pet_name=True
+            )
+        return send_expo.call_args.args[2]
+
+    async def test_automatic_push_title_uses_database_name(self):
+        title = await self._automatic_push_title(
+            AsyncMock(return_value={"name": "TrailFox"})
+        )
+        self.assertEqual(title, "TrailFox")
+
+    async def test_automatic_push_title_falls_back_when_database_fails(self):
+        with self.assertLogs(service.logger, level="ERROR"):
+            title = await self._automatic_push_title(
+                AsyncMock(side_effect=RuntimeError("database unavailable"))
+            )
+        self.assertEqual(title, "Питомец рядом")
+
+    def test_pet_push_title_handles_empty_or_missing_name(self):
+        self.assertEqual(service._pet_push_title({"name": "  "}), "Питомец рядом")
+        self.assertEqual(service._pet_push_title({"name": None}), "Питомец рядом")
+        self.assertEqual(service._pet_push_title(None), "Питомец рядом")
+
     async def test_expo_uses_expo_delivery_and_android_channel(self):
         mocks = expo_repository_mocks()
         send_expo = Mock(return_value="ok")
@@ -114,18 +152,18 @@ class NotificationDeliveryTests(unittest.IsolatedAsyncioTestCase):
             "report_type": "lost",
         }
         finish_stage = AsyncMock()
+        send_announcement = AsyncMock(
+            return_value={"selected": 1, "sent": 1, "skipped": 0, "failed": 0, "retry": 0}
+        )
         with (
             patch.object(repository, "get_campaigns", AsyncMock(return_value=[campaign])),
-            patch.object(
-                scheduler,
-                "send_announcement",
-                AsyncMock(return_value={"selected": 1, "sent": 1, "skipped": 0, "failed": 0, "retry": 0}),
-            ),
+            patch.object(scheduler, "send_announcement", send_announcement),
             patch.object(repository, "finish_stage", finish_stage),
         ):
             await scheduler.run_due_campaigns(now=now)
 
         finish_stage.assert_awaited_once_with(7, 1)
+        self.assertTrue(send_announcement.call_args.kwargs["use_pet_name"])
 
     async def test_campaign_sync_fills_publication_and_inserts_missing_campaigns(self):
         connection = AsyncMock()
