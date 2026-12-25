@@ -46,6 +46,24 @@ CREATE TABLE IF NOT EXISTS expo_push_tokens (
 -- Привязка токена к аккаунту (для адресных уведомлений о совпадениях).
 ALTER TABLE expo_push_tokens ADD COLUMN IF NOT EXISTS user_id BIGINT;
 
+CREATE TABLE IF NOT EXISTS expo_push_deliveries (
+    pet_id BIGINT NOT NULL,
+    token TEXT NOT NULL REFERENCES expo_push_tokens(token) ON DELETE CASCADE,
+    stage INTEGER NOT NULL DEFAULT 1,
+    status TEXT NOT NULL DEFAULT 'pending',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (pet_id, token, stage)
+);
+
+CREATE TABLE IF NOT EXISTS expo_push_recipients (
+    pet_id BIGINT NOT NULL,
+    token TEXT NOT NULL REFERENCES expo_push_tokens(token) ON DELETE CASCADE,
+    PRIMARY KEY (pet_id, token)
+);
+INSERT INTO expo_push_recipients (pet_id, token)
+SELECT DISTINCT pet_id, token FROM expo_push_deliveries
+ON CONFLICT DO NOTHING;
+
 CREATE TABLE IF NOT EXISTS push_campaigns (
     pet_id INTEGER PRIMARY KEY REFERENCES lost_pets(id) ON DELETE CASCADE,
     latitude DOUBLE PRECISION NOT NULL CHECK (latitude BETWEEN -90 AND 90),

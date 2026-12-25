@@ -241,6 +241,41 @@ async def finish_delivery(pet_id: int, endpoint: str, stage: int, status: str):
         )
 
 
+async def reserve_expo_delivery(pet_id: int, token: str, stage: int) -> bool:
+    async with database.pool.acquire() as connection:
+        async with connection.transaction():
+            result = await connection.fetchval(
+                """INSERT INTO expo_push_deliveries (pet_id, token, stage)
+                   VALUES ($1,$2,$3) ON CONFLICT DO NOTHING RETURNING pet_id""",
+                pet_id, token, stage,
+            )
+            if result is None:
+                return False
+            await connection.execute(
+                """INSERT INTO expo_push_recipients (pet_id, token)
+                   VALUES ($1, $2) ON CONFLICT DO NOTHING""",
+                pet_id, token,
+            )
+    return True
+
+
+async def finish_expo_delivery(pet_id: int, token: str, stage: int, status: str):
+    async with database.pool.acquire() as connection:
+        await connection.execute(
+            "UPDATE expo_push_deliveries SET status=$4 WHERE pet_id=$1 AND token=$2 AND stage=$3",
+            pet_id, token, stage, status,
+        )
+
+
+async def release_unsent_expo_delivery(pet_id: int, token: str, stage: int):
+    async with database.pool.acquire() as connection:
+        await connection.execute(
+            """DELETE FROM expo_push_deliveries
+               WHERE pet_id=$1 AND token=$2 AND stage=$3 AND status='pending'""",
+            pet_id, token, stage,
+        )
+
+
 async def pet_can_notify(pet_id: int) -> bool:
     async with database.pool.acquire() as connection:
         return await connection.fetchval(
@@ -273,8 +308,27 @@ async def add_campaign(pet_id, latitude, longitude, published_at, connection=Non
     ) is not None
 
 
+async def _sync_campaigns(connection) -> None:
+    await connection.execute("""
+        UPDATE lost_pets
+        SET published_at=NOW()
+        WHERE status='active' AND moderation_status='approved'
+          AND published_at IS NULL
+    """)
+    await connection.execute("""
+        INSERT INTO push_campaigns (pet_id, latitude, longitude, published_at)
+        SELECT id, latitude, longitude, published_at
+        FROM lost_pets
+        WHERE status='active' AND moderation_status='approved'
+          AND published_at IS NOT NULL
+          AND latitude IS NOT NULL AND longitude IS NOT NULL
+        ON CONFLICT (pet_id) DO NOTHING
+    """)
+
+
 async def get_campaigns():
     async with database.pool.acquire() as connection:
+        await _sync_campaigns(connection)
         # found и удаление останавливают рассылку также после перезапуска сервера.
         await connection.execute("""
             UPDATE push_campaigns c SET stopped=TRUE

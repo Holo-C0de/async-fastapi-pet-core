@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 import os
 from pathlib import Path
 
@@ -11,6 +12,37 @@ from notifications.geo import select_nearby
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send"
+EXPO_CHANNEL_ID = "pet-alerts"
+logger = logging.getLogger(__name__)
+_RETRYABLE_EXPO_ERRORS = {
+    "ratelimited",
+    "internalservererror",
+    "serviceunavailable",
+}
+
+
+def _push_status_code(error: Exception) -> int | None:
+    status_code = getattr(error, "status_code", None)
+    if status_code is not None:
+        return status_code
+    response = getattr(error, "response", None)
+    if response is None:
+        return None
+    return getattr(response, "status_code", getattr(response, "status", None))
+
+
+def _is_retryable_push_error(error: Exception) -> bool:
+    status_code = _push_status_code(error)
+    if status_code is not None:
+        return status_code in (408, 425, 429) or status_code >= 500
+    if isinstance(error, WebPushException):
+        return error.response is None
+    if isinstance(error, OSError):
+        return True
+    if isinstance(error, ValueError):
+        message = str(error).lower()
+        return any(code in message for code in _RETRYABLE_EXPO_ERRORS)
+    return False
 
 
 def _private_key() -> str:
@@ -102,6 +134,7 @@ async def send_test_notification() -> dict:
                     "title": "Питомец рядом",
                     "body": "Тестовое уведомление",
                     "sound": "default",
+                    "channelId": EXPO_CHANNEL_ID,
                     "data": {"url": "/"},
                 },
             )
@@ -114,6 +147,13 @@ async def send_test_notification() -> dict:
             report["errors"].append("Expo push service error")
 
     return report
+
+
+def _pet_push_title(pet: dict | None) -> str:
+    name = pet.get("name") if pet else None
+    if isinstance(name, str) and name.strip():
+        return name.strip()
+    return "Питомец рядом"
 
 
 def _pet_summary(pet: dict | None) -> str:
@@ -145,20 +185,28 @@ def _pet_image(pet: dict | None) -> str | None:
 
 async def send_announcement(pet_id: int, latitude: float, longitude: float,
                             title: str, body: str, radius_m: int = 1000,
-                            stage: int = 1) -> dict:
+                            stage: int = 1, use_pet_name: bool = False) -> dict:
     """Вызывается общим backend только после публикации объявления."""
     frontend_url = os.getenv("FRONTEND_URL", "").rstrip("/")
     if not await repository.pet_can_notify(pet_id):
-        return {"selected": 0, "sent": 0, "skipped": 0, "failed": 0, "paused": True}
+        return {"selected": 0, "sent": 0, "skipped": 0, "failed": 0, "retry": 0, "paused": True}
 
     url = f"{frontend_url}/#/pets/{pet_id}" if frontend_url else "/"
     # Rich push: фото и карточка питомца (кличка, вид, порода, улица).
-    pet = await repository.get_pet_push_info(pet_id)
+    try:
+        pet = await repository.get_pet_push_info(pet_id)
+    except Exception:
+        if not use_pet_name:
+            raise
+        logger.exception("Не удалось прочитать карточку питомца %s для push", pet_id)
+        pet = None
+    if use_pet_name:
+        title = _pet_push_title(pet)
     image = _pet_image(pet)
     summary = _pet_summary(pet)
     if summary:
         body = f"{body} {summary}"
-    report = {"selected": 0, "sent": 0, "skipped": 0, "failed": 0}
+    report = {"selected": 0, "sent": 0, "skipped": 0, "failed": 0, "retry": 0}
 
     web_ready = (
         bool(frontend_url)
@@ -184,7 +232,7 @@ async def send_announcement(pet_id: int, latitude: float, longitude: float,
         subscriptions = list(unique.values())
         report["selected"] += len(subscriptions)
         web_report = await send_to_recipients(pet_id, subscriptions, title, body, url, stage, image)
-        for key in ("sent", "skipped", "failed"):
+        for key in ("sent", "skipped", "failed", "retry"):
             report[key] += web_report.get(key, 0)
         if web_report.get("paused"):
             report["paused"] = True
@@ -205,7 +253,7 @@ async def send_announcement(pet_id: int, latitude: float, longitude: float,
     expo_recipients = list(unique_tokens.values())
     report["selected"] += len(expo_recipients)
     expo_report = await send_to_expo_recipients(pet_id, expo_recipients, title, body, url, stage, image)
-    for key in ("sent", "skipped", "failed"):
+    for key in ("sent", "skipped", "failed", "retry"):
         report[key] += expo_report.get(key, 0)
     if expo_report.get("paused"):
         report["paused"] = True
@@ -216,11 +264,12 @@ async def send_announcement(pet_id: int, latitude: float, longitude: float,
 async def send_to_expo_recipients(pet_id: int, recipients: list[dict], title: str,
                                   body: str, url: str, stage: int = 1,
                                   image: str | None = None) -> dict:
-    report = {"selected": len(recipients), "sent": 0, "skipped": 0, "failed": 0}
+    report = {"selected": len(recipients), "sent": 0, "skipped": 0, "failed": 0, "retry": 0}
     message = {
         "title": title,
         "body": body,
         "sound": "default",
+        "channelId": EXPO_CHANNEL_ID,
         "data": {"url": url, "petId": pet_id},
     }
     # richContent.image: Android показывает фото прямо в шторке уведомлений.
@@ -231,29 +280,33 @@ async def send_to_expo_recipients(pet_id: int, recipients: list[dict], title: st
             report["paused"] = True
             break
         token = row["token"]
-        if not await repository.reserve_delivery(pet_id, token, stage):
+        if not await repository.reserve_expo_delivery(pet_id, token, stage):
             report["skipped"] += 1
             continue
         try:
             state = await repository.expo_token_state(token)
             if not state["is_active"]:
-                await repository.finish_delivery(pet_id, token, stage, "cancelled")
+                await repository.finish_expo_delivery(pet_id, token, stage, "cancelled")
                 report["skipped"] += 1
                 continue
             if not await repository.pet_can_notify(pet_id):
-                await repository.release_unsent_delivery(pet_id, token, stage)
+                await repository.release_unsent_expo_delivery(pet_id, token, stage)
                 report["paused"] = True
                 break
             status = await asyncio.to_thread(_send_expo, token, message)
             if status == "unregistered":
                 await repository.unsubscribe_expo_token(token)
-                await repository.finish_delivery(pet_id, token, stage, "failed")
+                await repository.finish_expo_delivery(pet_id, token, stage, "failed")
                 report["failed"] += 1
             else:
-                await repository.finish_delivery(pet_id, token, stage, "sent")
+                await repository.finish_expo_delivery(pet_id, token, stage, "sent")
                 report["sent"] += 1
-        except (OSError, ValueError, KeyError):
-            await repository.finish_delivery(pet_id, token, stage, "failed")
+        except (OSError, ValueError, KeyError, IndexError) as error:
+            if _is_retryable_push_error(error):
+                await repository.release_unsent_expo_delivery(pet_id, token, stage)
+                report["retry"] += 1
+            else:
+                await repository.finish_expo_delivery(pet_id, token, stage, "failed")
             report["failed"] += 1
     return report
 
@@ -261,7 +314,7 @@ async def send_to_expo_recipients(pet_id: int, recipients: list[dict], title: st
 async def send_to_recipients(pet_id: int, recipients: list[dict], title: str,
                              body: str, url: str, stage: int = 1,
                              image: str | None = None) -> dict:
-    report = {"selected": len(recipients), "sent": 0, "skipped": 0, "failed": 0}
+    report = {"selected": len(recipients), "sent": 0, "skipped": 0, "failed": 0, "retry": 0}
     web_payload: dict = {"title": title, "body": body, "url": url, "petId": pet_id}
     if image:
         web_payload["image"] = image
@@ -291,13 +344,15 @@ async def send_to_recipients(pet_id: int, recipients: list[dict], title: str,
             await asyncio.to_thread(_send, subscription, payload, claims_sub)
             await repository.finish_delivery(pet_id, endpoint, stage, "sent")
             report["sent"] += 1
-        except WebPushException as error:
-            if error.response is not None and error.response.status_code in (404, 410):
-                await repository.unsubscribe(endpoint)
-            await repository.finish_delivery(pet_id, endpoint, stage, "failed")
-            report["failed"] += 1
-        except (OSError, ValueError):
-            await repository.finish_delivery(pet_id, endpoint, stage, "failed")
+        except (WebPushException, OSError, ValueError) as error:
+            if isinstance(error, WebPushException) and error.response is not None:
+                if _push_status_code(error) in (404, 410):
+                    await repository.unsubscribe(endpoint)
+            if _is_retryable_push_error(error):
+                await repository.release_unsent_delivery(pet_id, endpoint, stage)
+                report["retry"] += 1
+            else:
+                await repository.finish_delivery(pet_id, endpoint, stage, "failed")
             report["failed"] += 1
     return report
 
