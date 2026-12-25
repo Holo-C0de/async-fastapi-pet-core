@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "439351895207",
+    "project_id": "foxtrail-fd77b",
+    "storage_bucket": "foxtrail-fd77b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:439351895207:android:7edfbbf4f69fcfcafb6782",
+        "android_client_info": {
+          "package_name": "com.holocode.petnearby"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAKMBkO08yqjpGDER991CS9Lq05rKL-bpY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
